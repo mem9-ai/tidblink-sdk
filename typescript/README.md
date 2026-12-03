@@ -718,8 +718,11 @@ where `templates` maps each lamp model to its Template ID (for example
 - `onDeviceOnline(deviceId)` / `onDeviceOffline(deviceId)`: keep the lamp's Session
   connected while it is online, with the lamp's tools `set_light`, `get_status`
   and `set_timer`, which forward each call to the lamp over your device channel.
-- `onAppMessage(deviceId, text, { onDraft })`: a typed message; when the lamp is
-  offline a temporary connection is used and the lamp's tools fail at once.
+- `onAppMessage(deviceId, text, { onDraft, timeoutMs })`: a typed message; when
+  the lamp is offline a temporary connection is used and the lamp's tools fail
+  at once. It waits up to `timeoutMs`, 3 minutes by default. On
+  `TurnWaitTimeoutError` the Turn goes on; call again with the same text and the
+  error's `inputId` as `clientEventId` to get its answer.
 - `onDeviceWantsToTalk(deviceId)`: sends the lamp a Realtime grant.
 
 Every TiDB Link SDK provides this example with the same behaviour and tools; see

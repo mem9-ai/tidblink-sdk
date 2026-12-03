@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { after, test } from "node:test";
+import { TurnWaitTimeoutError } from "../dist/index.js";
 import { createLampBackend, memoryStore } from "../examples/lamp-backend.mjs";
 import { backendServer } from "./support/backend-server.mjs";
 
@@ -259,6 +260,34 @@ test("typing while the lamp is offline uses a temporary connection; talking hand
   await backend.onDeviceOnline("lamp-1");
   assert.deepEqual(await backend.onDeviceWantsToTalk("lamp-1"), grant);
   assert.deepEqual(device.sent, [["lamp-1", "voice_grant", grant]]);
+});
+
+test("a typed message whose Turn outlasts the wait fails with its inputId; sending it again returns the answer", { timeout: 10_000 }, async () => {
+  let sends = 0;
+  // The Turn is still running when the first wait ends; the core deduplicates
+  // the second send, by which time the Turn has finished.
+  const server = await lampServer((message) =>
+    message.method !== "session.send"
+      ? undefined
+      : sends++ === 0
+        ? { result: { interaction: receipt(), replayed: false } }
+        : { result: { interaction: settled(), replayed: true } },
+  );
+  const backend = await lampBackend(server, fakeLamps(new Set()));
+  const error = await backend
+    .onAppMessage("lamp-1", "Too bright", { clientEventId: "msg_1", timeoutMs: 100 })
+    .then(() => assert.fail("the wait should end first"), (thrown) => thrown);
+  assert.ok(error instanceof TurnWaitTimeoutError);
+  assert.equal(error.inputId, "msg_1");
+  assert.equal(
+    await backend.onAppMessage("lamp-1", "Too bright", { clientEventId: error.inputId }),
+    "Dimmed to 40%.",
+  );
+  const sent = server.peers.flatMap((peer) => methodOf(peer, "session.send"));
+  assert.deepEqual(
+    sent.map((message) => message.params.clientEventId),
+    ["msg_1", "msg_1"],
+  );
 });
 
 test("a lamp that another process took over is no longer online here", async () => {
