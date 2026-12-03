@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.6.0
+
+Stable release on the `latest` dist-tag for service
+[7eabff7c](https://github.com/mem9-ai/agent-stack/commit/7eabff7c48143ecd83161040ed95d79fa2d78ad5),
+OpenAPI SHA-256
+`991a214f301484580bb98763d3c7fc9530aea343261d42103f2987b5d0e53d7c`, which is
+deployed to production. It contains every change in 0.6.0-rc.0 and
+0.6.0-rc.1 below and breaks 0.5: Sessions carry their fixed language as
+`realtimeLanguage` instead of `realtimeVoice: { language }`, and
+`realtimeVoice` now names the selected Realtime Voice. Compared with 0.5.1 it
+also adds File Notifications (`session.connect({ onFile })`), reads of files
+in a Session's Drive (`session.files`), the `flash-device` example and
+Realtime Voice selection (`createSession({ realtimeVoice })`,
+`session.setRealtimeSelection()`, `listRealtimeModels()` voices). Since
+0.6.0-rc.1 nothing changes but the version.
+
 ## 0.6.0-rc.1
 
 Prerelease on the `next` dist-tag. It adds Realtime Voice selection to
