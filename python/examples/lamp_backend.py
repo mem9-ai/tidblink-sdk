@@ -293,6 +293,7 @@ class LampBackend:
         *,
         client_event_id: str | None = None,
         on_draft: Callable[[str], Awaitable[None] | None] | None = None,
+        timeout: float = 180.0,
     ) -> str:
         """The user typed in the app.
 
@@ -300,13 +301,20 @@ class LampBackend:
         temporary observing one: another backend process that holds the lamp
         keeps executing its tools, and while none does they fail at once.
         ``on_draft`` receives the growing answer.
+
+        Waits up to ``timeout`` seconds, 3 minutes by default, since a single
+        lamp or Connector call may take its whole 60-second deadline before the
+        model answers. When the wait ends first it raises
+        ``TurnWaitTimeoutError`` and the Turn goes on: call again with the same
+        text and the error's ``input_id`` as ``client_event_id``, which the
+        core deduplicates, to wait for its answer.
         """
         existing = self._online.get(device_id)
         # An executing connection would take the Session from the process that
         # holds the lamp. The cursor and on_chat belong to that process too.
         conn = existing if existing is not None else await (await self._session_of(device_id)).connect(observe=True)
         try:
-            reply = await conn.send(text, client_event_id=client_event_id, on_progress=on_draft)
+            reply = await conn.send(text, client_event_id=client_event_id, on_progress=on_draft, timeout=timeout)
             return reply.text
         finally:
             if existing is None:

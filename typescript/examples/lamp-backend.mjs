@@ -179,8 +179,14 @@ export function createLampBackend({
      * here, otherwise a temporary observing one: another backend process that
      * holds the lamp keeps executing its tools, and while none does they fail
      * at once. `onDraft` receives the growing answer.
+     *
+     * Waits up to `timeoutMs`, 3 minutes by default, since a single lamp or
+     * Connector call may take its whole 60-second deadline before the model
+     * answers. When the wait ends first it throws `TurnWaitTimeoutError` and the
+     * Turn goes on: call again with the same text and the error's `inputId` as
+     * `clientEventId`, which the core deduplicates, to wait for its answer.
      */
-    async onAppMessage(deviceId, text, { clientEventId, onDraft } = {}) {
+    async onAppMessage(deviceId, text, { clientEventId, onDraft, timeoutMs = 180_000 } = {}) {
       const existing = online.get(deviceId);
       // An executing connection would take the Session from the process that
       // holds the lamp. The cursor and onChat belong to that process too.
@@ -189,6 +195,7 @@ export function createLampBackend({
         const reply = await conn.send(text, {
           ...(clientEventId ? { clientEventId } : {}),
           ...(onDraft ? { onProgress: onDraft } : {}),
+          timeoutMs,
         });
         return reply.text;
       } finally {
