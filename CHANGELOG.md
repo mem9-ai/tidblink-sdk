@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The lamp example's `onAppMessage` (`on_app_message` in Python) sends over a
+  temporary observing connection (`observe: true`) when the lamp is not
+  connected in this process, without tools, cursor or `onChat`. Before, its
+  temporary executing connection took the lamp's Session from the backend
+  process that held the lamp, which then forgot the lamp, so later voice and
+  REST Turns got every lamp tool reported not performed while the lamp was
+  online.
+
 ## 0.6.0
 
 Stable release on the `latest` dist-tag for service
