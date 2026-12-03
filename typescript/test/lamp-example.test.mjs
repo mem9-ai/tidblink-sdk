@@ -201,14 +201,20 @@ const lampBackend = async (server, device, store) => {
   return backend;
 };
 
-test("an online lamp's Session declares the lamp's tools and forwards their calls to the lamp", async () => {
+test("an online lamp's Session declares the lamp's tools and forwards their calls to the lamp", async (t) => {
   const server = await lampServer((message) =>
     message.method === "tool.claim"
       ? { result: { claimed: true } }
       : message.method === "tool.result"
-        ? { result: { accepted: true } }
+        ? {
+            result:
+              message.params.callId === "call_late"
+                ? { accepted: false, reason: "call_settled" }
+                : { accepted: true },
+          }
         : undefined,
   );
+  const warn = t.mock.method(console, "warn", () => {});
   const device = fakeLamps(new Set(["lamp-1"]));
   const backend = await lampBackend(server, device);
   await backend.onDeviceOnline("lamp-1");
@@ -223,11 +229,16 @@ test("an online lamp's Session declares the lamp's tools and forwards their call
     callId: "call_1",
     output: "The lamp is on at 40% and 4000 K",
   });
+  // The lamp answered after the Turn was cancelled: the core refuses the result.
+  // It is logged, and the backend and the lamp's connection carry on.
+  peer.send(toolCall("call_late", "get_status", {}));
+  await until(() => warn.mock.callCount() === 1);
+  assert.match(warn.mock.calls[0].arguments[0], /lamp-1 .*call_late after it was settled/);
   // The lamp drops off the device channel: its tools fail at once.
   device.isOnline = () => false;
   peer.send(toolCall("call_2", "get_status", {}));
-  await until(() => methodOf(peer, "tool.result").length === 2);
-  assert.deepEqual(methodOf(peer, "tool.result")[1].params, {
+  await until(() => methodOf(peer, "tool.result").length === 3);
+  assert.deepEqual(methodOf(peer, "tool.result")[2].params, {
     callId: "call_2",
     error: { message: "The lamp is offline" },
   });

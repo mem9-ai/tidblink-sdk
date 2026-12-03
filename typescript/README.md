@@ -553,6 +553,7 @@ const conn = await organization.user(userId).session(sessionId).connect({
   onResponse: (r) => app.push(deviceId, { role: "assistant", text: r.text }),
   onFile: (file) => app.push(deviceId, { file: file.name }), // see Files in a Session's Drive
   onEvent: (event) => forward(event),         // every event, in order
+  onError: (error) => log.warn(error),        // always pass one; see Errors below
 });
 conn.closed.then((end) => console.log("connection ended", end.reason));
 // ...when the device goes offline:
@@ -593,9 +594,11 @@ await conn.close();
   revoked (a `BackendConnectionClosedError` with code 4001). A refused attach
   rejects `connect()` with a `BackendRequestError` whose `reason` is the core's,
   such as `session_not_found`.
-- **Errors in your callbacks** do not stop delivery. They go to `onError`;
+- **Errors** that do not end the connection, such as a callback that threw or
+  a tool result the core refused, do not stop delivery. They go to `onError`;
   without it they are rethrown asynchronously, which by default ends a Node.js
-  process.
+  process with every connection in it. A long-running backend always passes
+  `onError`.
 
 ### Client Tools on a connection
 
@@ -647,8 +650,10 @@ const lampTools = (deviceId: string): ClientToolHandlers => ({
 - **After `close()`** calls already running finish and their results are still
   submitted; later calls are not received.
 
-A result the core does not accept, for example after the call's deadline,
-reaches `onError` as a `ClientToolResultRefusedError` with the core's `reason`.
+A result the core does not accept reaches `onError` as a
+`ClientToolResultRefusedError` with the core's `reason`. A device that answers
+after the Turn was cancelled or the call's deadline passed gets `call_settled`,
+which is expected; log it, since without `onError` it ends the process.
 Calls are executed only by the Session's executing connection; no REST command
 answers them. The `requires_action` event that records a call carries its
 `claimBy` but authorizes nothing.
