@@ -275,11 +275,15 @@ class LampBackend:
     ) -> str:
         """The user typed in the app.
 
-        Uses the lamp's connection when it is online, otherwise a temporary
-        one. ``on_draft`` receives the growing answer.
+        Uses the lamp's connection when it is online here, otherwise a
+        temporary observing one: another backend process that holds the lamp
+        keeps executing its tools, and while none does they fail at once.
+        ``on_draft`` receives the growing answer.
         """
         existing = self._online.get(device_id)
-        conn = existing if existing is not None else await self._connect(device_id)
+        # An executing connection would take the Session from the process that
+        # holds the lamp. The cursor and on_chat belong to that process too.
+        conn = existing if existing is not None else await (await self._session_of(device_id)).connect(observe=True)
         try:
             reply = await conn.send(text, client_event_id=client_event_id, on_progress=on_draft)
             return reply.text

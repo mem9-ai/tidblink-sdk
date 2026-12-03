@@ -144,7 +144,7 @@ async def test_an_online_lamps_session_declares_the_lamps_tools_and_forwards_the
     assert len(by_method(peer, "session.detach")) == 1
 
 
-async def test_typing_while_the_lamp_is_offline_uses_a_temporary_connection_talking_hands_the_lamp_a_voice_grant(
+async def test_typing_while_the_lamp_is_not_connected_here_uses_a_temporary_observing_connection_talking_hands_the_lamp_a_voice_grant(
     harness: Harness,
 ) -> None:
     def respond(message: dict[str, Any], peer: Peer, index: int) -> Any:
@@ -162,13 +162,25 @@ async def test_typing_while_the_lamp_is_offline_uses_a_temporary_connection_talk
     tasks: list[asyncio.Task[None]] = []
     core = await harness.core(respond=respond)
     device = FakeLamps(set())
-    backend = await lamp_backend(harness, core, device)
+    store = await bound_store()
+    backend = await lamp_backend(harness, core, device, store)
     assert await backend.on_app_message("lamp-1", "Too bright", client_event_id="msg_1") == "Dimmed to 40%."
     peer = core.peers[0]
     assert [m["method"] for m in peer.log] == ["session.attach", "session.send", "session.detach"]
+    # Observing, without tools or cursor: it never takes the lamp's Session from
+    # another process that executes it, and leaves the lamp's cursor alone.
+    assert by_method(peer, "session.attach")[0]["params"] == {
+        "userId": "user_1",
+        "sessionId": "sess_1",
+        "kind": "observing",
+    }
+    assert await store.cursor("lamp-1") == "7"
     with pytest.raises(LookupError, match="not online"):
         await backend.on_device_wants_to_talk("lamp-1")
     await backend.on_device_online("lamp-1")
+    attach = by_method(peer, "session.attach")[1]["params"]
+    assert "kind" not in attach
+    assert attach["cursor"] == "7"
     assert await backend.on_device_wants_to_talk("lamp-1") == GRANT
     assert device.sent == [("lamp-1", "voice_grant", GRANT)]
     await asyncio.gather(*tasks)
