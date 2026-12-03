@@ -107,17 +107,18 @@ async def lamp_backend(harness: Harness, core: FakeCore, device: FakeLamps, stor
 
 
 async def test_an_online_lamps_session_declares_the_lamps_tools_and_forwards_their_calls_to_the_lamp(
-    harness: Harness,
+    harness: Harness, caplog: pytest.LogCaptureFixture
 ) -> None:
-    core = await harness.core(
-        respond=lambda message, peer, index: (
-            {"result": {"claimed": True}}
-            if message["method"] == "tool.claim"
-            else {"result": {"accepted": True}}
-            if message["method"] == "tool.result"
-            else None
-        )
-    )
+    def respond(message: dict[str, Any], peer: Peer, index: int) -> Any:
+        if message["method"] == "tool.claim":
+            return {"result": {"claimed": True}}
+        if message["method"] == "tool.result":
+            if message["params"]["callId"] == "call_late":
+                return {"result": {"accepted": False, "reason": "call_settled"}}
+            return {"result": {"accepted": True}}
+        return None
+
+    core = await harness.core(respond=respond)
     device = FakeLamps({"lamp-1"})
     backend = await lamp_backend(harness, core, device)
     await backend.on_device_online("lamp-1")
@@ -132,11 +133,18 @@ async def test_an_online_lamps_session_declares_the_lamps_tools_and_forwards_the
         "callId": "call_1",
         "output": "The lamp is on at 40% and 4000 K",
     }
+    # The lamp answered after the Turn was cancelled: the core refuses the result.
+    # It is logged, and the backend and the lamp's connection carry on.
+    peer.send(tool_call("call_late", "get_status", {}))
+    await until(lambda: any("call_late" in r.getMessage() for r in caplog.records))
+    assert [r.getMessage() for r in caplog.records if r.levelname == "WARNING"] == [
+        "Lamp lamp-1 answered Client Tool call call_late after it was settled"
+    ]
     # The lamp drops off the device channel: its tools fail at once.
     device.online.clear()
     peer.send(tool_call("call_2", "get_status", {}))
-    await until(lambda: len(by_method(peer, "tool.result")) == 2)
-    assert by_method(peer, "tool.result")[1]["params"] == {
+    await until(lambda: len(by_method(peer, "tool.result")) == 3)
+    assert by_method(peer, "tool.result")[2]["params"] == {
         "callId": "call_2",
         "error": {"message": "The lamp is offline"},
     }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The lamp example's Session connections pass `onError` (`on_error` in
+  Python), which logs. Before, a lamp that answered after the Turn was
+  cancelled or its call's deadline passed, whose result the core refuses as
+  `call_settled`, ended the Node.js process and every lamp's connection with
+  it. The README says to always pass `onError` in a long-running backend.
+
 ## 0.6.0
 
 Stable release on the `latest` dist-tag for service

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import logging
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -29,7 +30,15 @@ import httpx
 from tidblink_server import OrganizationClient
 from tidblink_server.realtime import RealtimeConnectGrant
 from tidblink_server.session import Session
-from tidblink_server import ClientToolCallContext, ClientToolHandler, SessionConnection, TemplateSwitchReceipt
+from tidblink_server import (
+    ClientToolCallContext,
+    ClientToolHandler,
+    ClientToolResultRefusedError,
+    SessionConnection,
+    TemplateSwitchReceipt,
+)
+
+log = logging.getLogger(__name__)
 
 
 class Device(Protocol):
@@ -194,6 +203,17 @@ class LampBackend:
             if inspect.isawaitable(result):
                 await result
 
+    @staticmethod
+    def _log_error(device_id: str, error: BaseException) -> None:
+        """Errors that do not end a lamp's connection; without ``on_error`` they reach the event loop."""
+        if isinstance(error, ClientToolResultRefusedError) and error.reason == "call_settled":
+            # Expected: the lamp answered after the Turn was cancelled or the call's
+            # 60-second deadline passed, and the core had already recorded the call's
+            # effect as unknown. There is nothing to retry.
+            log.warning("Lamp %s answered Client Tool call %s after it was settled", device_id, error.call_id)
+        else:
+            log.error("Lamp %s: %s", device_id, error, exc_info=error)
+
     async def _connect(self, device_id: str) -> SessionConnection:
         session = await self._session_of(device_id)
 
@@ -207,6 +227,7 @@ class LampBackend:
             # What was said by voice also appears in the app.
             on_transcript=lambda t: self._chat(device_id, ChatLine("user", t["text"])),
             on_response=lambda r: self._chat(device_id, ChatLine("assistant", r["text"])),
+            on_error=lambda error: self._log_error(device_id, error),
         )
 
     # Operations ---------------------------------------------------------------------
