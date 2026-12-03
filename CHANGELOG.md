@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The lamp example's `onAppMessage` takes `timeoutMs` (`timeout`, in seconds,
+  in Python) and waits 3 minutes by default instead of `send()`'s 60 seconds.
+  A Turn with one lamp or Connector call that used its whole 60-second
+  deadline outlasted the old wait, so the app got `TurnWaitTimeoutError` for a
+  Turn that then succeeded. On that error, calling again with the same text and
+  the error's `inputId` as `clientEventId` returns the Turn's answer.
+
 ## 0.6.0
 
 Stable release on the `latest` dist-tag for service

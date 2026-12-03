@@ -76,7 +76,7 @@ Construction takes the following, named in the language's own style:
 | `changeModel(deviceId, model, { changeId? }) -> receipt` | A model that is not in `templates` fails with `Unknown lamp model {model}` before any request. Switch the lamp's Session to `templates[model]` with idempotency key `lamp.{deviceId}.{changeId}` and return the switch receipt. `changeId` defaults to a new random ID; pass the same one to recover a lost response. The Session keeps its history: when it has some, the receipt is `pending` while a Handoff Turn runs under the new Template. The lamp's connection and tools stay as they are. A lamp without a binding fails with `Lamp {deviceId} is not bound to a user`. The service refuses the switch while a Turn runs or the lamp is talking. |
 | `onDeviceOnline(deviceId)` | If the lamp is already connected here, do nothing. Otherwise connect its Session with the lamp's tools, starting from the stored cursor, saving each new cursor and forwarding voice transcripts and responses to `onChat`. When the connection ends on its own, for example because another process took the lamp over, forget it. A lamp without a binding fails with `Lamp {deviceId} is not bound to a user`. |
 | `onDeviceOffline(deviceId)` | Forget the lamp's connection and close it. |
-| `onAppMessage(deviceId, text, { clientEventId?, onDraft? }) -> text` | Send the message over the lamp's connection. If the lamp is not connected, use a temporary connection and close it afterwards. Report each growing draft to `onDraft`. Return the final answer's text. |
+| `onAppMessage(deviceId, text, { clientEventId?, onDraft?, timeoutMs? }) -> text` | Send the message over the lamp's connection. If the lamp is not connected, use a temporary connection and close it afterwards. Report each growing draft to `onDraft`. Return the final answer's text. Wait up to `timeoutMs`, 3 minutes by default, since a single lamp or Connector call may take its whole 60-second deadline before the model answers. When the wait ends first, fail with the SDK's Turn wait timeout, which carries the message's `clientEventId` as `inputId`; the Turn goes on, and calling again with the same text and that `clientEventId`, which the service deduplicates, returns its answer. |
 | `onDeviceWantsToTalk(deviceId) -> grant` | If the lamp is not connected, fail with `Lamp {deviceId} is not online`. Otherwise get a Realtime grant from its connection, send it to the lamp with topic `voice_grant`, and return it. |
 | `close()` | Forget every lamp and close the Organization client with its connections. |
 
@@ -128,8 +128,10 @@ Every implementation has tests for these cases, matching the TypeScript tests:
    output above. When the lamp drops off the device channel, the next call fails
    with `The lamp is offline`. Going offline detaches the Session.
 2. Typing while the lamp is offline attaches, sends and detaches a temporary
-   connection and returns the answer. Asking to talk while offline fails; once
-   online, the lamp receives the grant on `voice_grant`.
+   connection and returns the answer. A wait that ends before the Turn finishes
+   fails with the Turn wait timeout carrying the message's `clientEventId`;
+   calling again with it returns the answer. Asking to talk while offline
+   fails; once online, the lamp receives the grant on `voice_grant`.
 3. A lamp whose connection another process took over is no longer online here.
    Bringing an unbound lamp online fails.
 4. Binding creates the lamp's Session from its model's Template with key
