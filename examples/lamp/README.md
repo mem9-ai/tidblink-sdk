@@ -33,6 +33,13 @@ reference disagree, fix one of them in the same change.
   works; the tools then fail at once and the model says so.
 - For voice the backend hands the lamp a short-lived Realtime grant. The lamp
   opens the Realtime WebSocket itself; audio never passes through the backend.
+- Every connection the backend opens passes an error handler that logs the
+  errors that do not end the connection. A long-running backend always passes
+  one: without it the TypeScript SDK rethrows such an error, which ends the
+  process and every lamp's connection with it. When a lamp answers after the
+  Turn was cancelled or its call's 60-second deadline passed, the service
+  refuses the result as `call_settled`; that is expected and logged as a
+  warning.
 - Cloud capabilities, such as a warranty lookup, belong in a Connector that the
   backend serves (see the [Serve a Connector](../README.md#scenarios) example)
   and the Template references, not in the lamp's tools.
@@ -126,7 +133,8 @@ Every implementation has tests for these cases, matching the TypeScript tests:
 1. An online lamp's Session declares exactly the tools in `tools.json`, starts
    from the stored cursor and forwards a tool call to the lamp; the result is the
    output above. When the lamp drops off the device channel, the next call fails
-   with `The lamp is offline`. Going offline detaches the Session.
+   with `The lamp is offline`. A result the service refuses as `call_settled`
+   is logged, and the connection goes on. Going offline detaches the Session.
 2. Typing while the lamp is offline attaches, sends and detaches a temporary
    connection and returns the answer. Asking to talk while offline fails; once
    online, the lamp receives the grant on `voice_grant`.

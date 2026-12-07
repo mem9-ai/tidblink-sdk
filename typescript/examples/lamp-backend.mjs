@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { OrganizationClient } from "@tidblink/server";
+import { ClientToolResultRefusedError, OrganizationClient } from "@tidblink/server";
 
 /**
  * The backend of a smart lamp that users talk to by typing in an app or by
@@ -95,6 +95,19 @@ export function createLampBackend({
     return organization.user(binding.userId).session(binding.sessionId);
   };
 
+  // Errors that do not end a lamp's connection. Without onError the SDK
+  // rethrows them, which ends this Node.js process and every lamp's connection.
+  const logError = (deviceId, error) => {
+    if (error instanceof ClientToolResultRefusedError && error.reason === "call_settled") {
+      // Expected: the lamp answered after the Turn was cancelled or the call's
+      // 60-second deadline passed, and the core had already recorded the call's
+      // effect as unknown. There is nothing to retry.
+      console.warn(`Lamp ${deviceId} answered Client Tool call ${error.callId} after it was settled`);
+    } else {
+      console.error(`Lamp ${deviceId}:`, error);
+    }
+  };
+
   const connect = async (deviceId) =>
     (await sessionOf(deviceId)).connect({
       tools: lampTools(deviceId),
@@ -103,6 +116,7 @@ export function createLampBackend({
       // What was said by voice also appears in the app.
       onTranscript: (t) => onChat(deviceId, { role: "user", text: t.text }),
       onResponse: (r) => onChat(deviceId, { role: "assistant", text: r.text }),
+      onError: (error) => logError(deviceId, error),
     });
 
   return {
