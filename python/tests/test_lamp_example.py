@@ -23,8 +23,10 @@ from backend_support import (  # noqa: F401
     json_response,
     receipt,
     rest,
+    settled,
     until,
 )
+from tidblink_server import TurnWaitTimeoutError
 from examples.lamp_backend import LampBackend, LampBinding, MemoryStore, create_lamp_backend
 
 #: The lamp's tools every SDK's lamp example declares.
@@ -192,6 +194,32 @@ async def test_typing_while_the_lamp_is_not_connected_here_uses_a_temporary_obse
     assert await backend.on_device_wants_to_talk("lamp-1") == GRANT
     assert device.sent == [("lamp-1", "voice_grant", GRANT)]
     await asyncio.gather(*tasks)
+
+
+async def test_a_typed_message_whose_turn_outlasts_the_wait_fails_with_its_input_id_sending_it_again_returns_the_answer(
+    harness: Harness,
+) -> None:
+    sends = 0
+
+    def respond(message: dict[str, Any], peer: Peer, index: int) -> Any:
+        nonlocal sends
+        if message["method"] != "session.send":
+            return None
+        # The Turn is still running when the first wait ends; the core deduplicates
+        # the second send, by which time the Turn has finished.
+        sends += 1
+        if sends == 1:
+            return {"result": {"interaction": receipt(), "replayed": False}}
+        return {"result": {"interaction": settled(), "replayed": True}}
+
+    core = await harness.core(respond=respond)
+    backend = await lamp_backend(harness, core, FakeLamps(set()))
+    with pytest.raises(TurnWaitTimeoutError) as raised:
+        await backend.on_app_message("lamp-1", "Too bright", client_event_id="msg_1", timeout=0.1)
+    assert raised.value.input_id == "msg_1"
+    assert await backend.on_app_message("lamp-1", "Too bright", client_event_id=raised.value.input_id) == "Dimmed to 40%."
+    sent = [m for peer in core.peers for m in by_method(peer, "session.send")]
+    assert [m["params"]["clientEventId"] for m in sent] == ["msg_1", "msg_1"]
 
 
 async def test_a_lamp_that_another_process_took_over_is_no_longer_online_here(harness: Harness) -> None:
