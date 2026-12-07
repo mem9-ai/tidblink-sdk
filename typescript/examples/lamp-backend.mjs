@@ -175,12 +175,16 @@ export function createLampBackend({
     },
 
     /**
-     * The user typed in the app. Uses the lamp's connection when it is online,
-     * otherwise a temporary one. `onDraft` receives the growing answer.
+     * The user typed in the app. Uses the lamp's connection when it is online
+     * here, otherwise a temporary observing one: another backend process that
+     * holds the lamp keeps executing its tools, and while none does they fail
+     * at once. `onDraft` receives the growing answer.
      */
     async onAppMessage(deviceId, text, { clientEventId, onDraft } = {}) {
       const existing = online.get(deviceId);
-      const conn = existing ?? (await connect(deviceId));
+      // An executing connection would take the Session from the process that
+      // holds the lamp. The cursor and onChat belong to that process too.
+      const conn = existing ?? (await (await sessionOf(deviceId)).connect({ observe: true }));
       try {
         const reply = await conn.send(text, {
           ...(clientEventId ? { clientEventId } : {}),

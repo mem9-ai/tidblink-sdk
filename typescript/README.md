@@ -724,7 +724,9 @@ where `templates` maps each lamp model to its Template ID (for example
   connected while it is online, with the lamp's tools `set_light`, `get_status`
   and `set_timer`, which forward each call to the lamp over your device channel.
 - `onAppMessage(deviceId, text, { onDraft })`: a typed message; when the lamp is
-  offline a temporary connection is used and the lamp's tools fail at once.
+  not connected in this process, a temporary observing connection carries it,
+  which never takes the lamp's Session from another process that executes it.
+  While no process does, the lamp's tools fail at once.
 - `onDeviceWantsToTalk(deviceId)`: sends the lamp a Realtime grant.
 
 Every TiDB Link SDK provides this example with the same behaviour and tools; see

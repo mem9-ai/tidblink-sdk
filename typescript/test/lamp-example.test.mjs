@@ -246,7 +246,7 @@ test("an online lamp's Session declares the lamp's tools and forwards their call
   assert.equal(methodOf(peer, "session.detach").length, 1);
 });
 
-test("typing while the lamp is offline uses a temporary connection; talking hands the lamp a voice grant", async () => {
+test("typing while the lamp is not connected here uses a temporary observing connection; talking hands the lamp a voice grant", async () => {
   const server = await lampServer((message, peer) => {
     if (message.method !== "session.send") return undefined;
     setTimeout(() => {
@@ -256,7 +256,8 @@ test("typing while the lamp is offline uses a temporary connection; talking hand
     return { result: { interaction: receipt(), replayed: false } };
   });
   const device = fakeLamps(new Set());
-  const backend = await lampBackend(server, device);
+  const store = await boundStore();
+  const backend = await lampBackend(server, device, store);
   assert.equal(
     await backend.onAppMessage("lamp-1", "Too bright", { clientEventId: "msg_1" }),
     "Dimmed to 40%.",
@@ -266,8 +267,19 @@ test("typing while the lamp is offline uses a temporary connection; talking hand
     peer.log.map((message) => message.method),
     ["session.attach", "session.send", "session.detach"],
   );
+  // Observing, without tools or cursor: it never takes the lamp's Session from
+  // another process that executes it, and leaves the lamp's cursor alone.
+  assert.deepEqual(methodOf(peer, "session.attach")[0].params, {
+    userId: "user_1",
+    sessionId: "sess_1",
+    kind: "observing",
+  });
+  assert.equal(await store.cursor("lamp-1"), "7");
   await assert.rejects(backend.onDeviceWantsToTalk("lamp-1"), /not online/);
   await backend.onDeviceOnline("lamp-1");
+  const attach = methodOf(peer, "session.attach")[1].params;
+  assert.equal(attach.kind, undefined);
+  assert.equal(attach.cursor, "7");
   assert.deepEqual(await backend.onDeviceWantsToTalk("lamp-1"), grant);
   assert.deepEqual(device.sent, [["lamp-1", "voice_grant", grant]]);
 });

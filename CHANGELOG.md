@@ -7,6 +7,13 @@
   cancelled or its call's deadline passed, whose result the core refuses as
   `call_settled`, ended the Node.js process and every lamp's connection with
   it. The README says to always pass `onError` in a long-running backend.
+- The lamp example's `onAppMessage` (`on_app_message` in Python) sends over a
+  temporary observing connection (`observe: true`) when the lamp is not
+  connected in this process, without tools, cursor or `onChat`. Before, its
+  temporary executing connection took the lamp's Session from the backend
+  process that held the lamp, which then forgot the lamp, so later voice and
+  REST Turns got every lamp tool reported not performed while the lamp was
+  online.
 
 ## 0.6.0
 
