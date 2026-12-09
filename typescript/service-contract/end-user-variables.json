@@ -1,0 +1,1420 @@
+{
+  "revision": "e473c0ec6781695d0b042d26978e8af0ba0bb09a",
+  "sourceOpenApiSha256": "8bfd80351ea646e9a492366ece6df1e915504b8407a3a6f3c37187d196d8345e",
+  "paths": {
+    "/api/v1/org/end-user-variables": {
+      "get": {
+        "description": "The Organization's End User Variables in creation order, each with the unarchived Templates that reference it.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariablesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariablesResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "List End User Variables",
+        "tags": [
+          "End User Variables"
+        ]
+      },
+      "post": {
+        "description": "Template instructions may then reference it as `{{user:<name>}}`; every execution substitutes the End User’s current value, or the default.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariablesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEndUserVariableOpenApiDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "headers": {
+              "ETag": {
+                "description": "Opaque revision token of the definition, for If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "The variable’s URL.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error`: the body is invalid; `end_user_variable_default_too_long`: the default is longer than `maxLength`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`end_user_variable_name_conflict`: the name is taken; `end_user_variable_templates_too_large`: an unarchived Template already holds the reference text and would exceed 16 KiB, listed in `details.templates`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Define an End User Variable",
+        "tags": [
+          "End User Variables"
+        ]
+      }
+    },
+    "/api/v1/org/end-user-variables/{name}": {
+      "get": {
+        "operationId": "EndUserVariablesController_get",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "description": "The variable name, percent-encoded UTF-8.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "ETag": {
+                "description": "Opaque revision token of the definition, for If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`end_user_variable_not_found`: no variable has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Read an End User Variable",
+        "tags": [
+          "End User Variables"
+        ],
+        "description": "Authorization: OrganizationApiKey; persisted credentials determine Organization and End User scope."
+      },
+      "patch": {
+        "description": "Omitted fields keep their value. A rename keeps every End User’s value and rewrites the references in every unarchived Template’s current content in the same transaction; running Sessions keep resolving the variable.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariablesController_update",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "description": "The variable name, percent-encoded UTF-8.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The variable ETag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEndUserVariableOpenApiDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "ETag": {
+                "description": "Opaque revision token of the definition, for If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error`: the body is invalid; `end_user_variable_default_too_long`: the default is longer than `maxLength`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`end_user_variable_not_found`: no variable has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`end_user_variable_name_conflict`: the new name is taken; `end_user_variable_values_too_long`: End User values are longer than the lower `maxLength`, counted in `details.count`; `end_user_variable_templates_too_large`: a referencing unarchived Template would exceed 16 KiB, listed in `details.templates`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`: If-Match is stale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`: If-Match is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Change an End User Variable",
+        "tags": [
+          "End User Variables"
+        ]
+      },
+      "delete": {
+        "description": "Deletes every End User’s value of it. Refused while an unarchived Template references it.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariablesController_remove",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "description": "The variable name, percent-encoded UTF-8.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The variable ETag.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`end_user_variable_not_found`: no variable has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`end_user_variable_delete_blocked`: unarchived Templates reference it, listed in `details.templates`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`: If-Match is stale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "`precondition_required`: If-Match is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Delete an End User Variable",
+        "tags": [
+          "End User Variables"
+        ]
+      }
+    },
+    "/api/v1/org/users/{userId}/variables": {
+      "get": {
+        "description": "Every End User Variable with the End User’s value, or null while it holds none and executions use the default, and the value revision.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariableValuesController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableValuesResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required; End Users never read or write their own values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Read an End User’s variable values",
+        "tags": [
+          "End User Variables"
+        ]
+      },
+      "patch": {
+        "description": "Applies atomically: every entry or none. Each written value’s revision increases. Returns every variable as the list does.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariableValuesController_patch",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchEndUserVariableValuesOpenApiDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableValuesResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error`: the body is invalid; `end_user_variable_value_too_long`: a value is longer than its `maxLength`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required; End Users never read or write their own values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization; `end_user_variable_not_found`: names in `details.names` are not defined.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Set and delete several values at once",
+        "tags": [
+          "End User Variables"
+        ]
+      }
+    },
+    "/api/v1/org/users/{userId}/variables/{name}": {
+      "put": {
+        "description": "The next Full Agent Run uses it, and a live Realtime Connection applies it before its next response.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariableValuesController_set",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "description": "The variable name, percent-encoded UTF-8.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The value revision the write expects, as `\"<revision>\"`; 0 for a value never written.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEndUserVariableValueOpenApiDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "headers": {
+              "ETag": {
+                "description": "The value revision, quoted: `\"<revision>\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableValueResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error`: the body is invalid; `end_user_variable_value_too_long`: the value is longer than `maxLength`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required; End Users never read or write their own values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization; `end_user_variable_not_found`: no variable has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`: If-Match names another revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Set an End User’s value",
+        "tags": [
+          "End User Variables"
+        ]
+      },
+      "delete": {
+        "description": "Executions use the default again. Deleting a value the End User does not hold changes nothing.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "EndUserVariableValuesController_unset",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "description": "The variable name, percent-encoded UTF-8.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The value revision the write expects, as `\"<revision>\"`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "headers": {
+              "ETag": {
+                "description": "The value revision, quoted: `\"<revision>\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndUserVariableValueResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: an Organization API Key is required; End Users never read or write their own values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization; `end_user_variable_not_found`: no variable has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`precondition_failed`: If-Match names another revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Delete an End User’s value",
+        "tags": [
+          "End User Variables"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateEndUserVariableOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "1 to 64 Unicode code points of letters (any language), decimal digits, `_` or `-`, NFC-normalized; compared case-sensitively. Template instructions reference it as `{{user:<name>}}`.",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the variable holds, for the Organization; up to 1024 characters.",
+            "type": "string",
+            "maxLength": 1024
+          },
+          "maxLength": {
+            "description": "The largest value, in UTF-8 bytes: one of 128, 512, 2048, 4096, 8192. Each reference counts at this length against the 16 KiB Template instructions limit.",
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 128,
+                "maximum": 128
+              },
+              {
+                "type": "number",
+                "minimum": 512,
+                "maximum": 512
+              },
+              {
+                "type": "number",
+                "minimum": 2048,
+                "maximum": 2048
+              },
+              {
+                "type": "number",
+                "minimum": 4096,
+                "maximum": 4096
+              },
+              {
+                "type": "number",
+                "minimum": 8192,
+                "maximum": 8192
+              }
+            ]
+          },
+          "defaultValue": {
+            "description": "The value an execution uses while the End User holds none; at most `maxLength` UTF-8 bytes. Inserted verbatim.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "EndUserVariableResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "description": "An End User Variable: an Organization-defined text slot each End User may hold its own value for.",
+            "type": "object",
+            "properties": {
+              "name": {
+                "description": "1 to 64 Unicode code points of letters (any language), decimal digits, `_` or `-`, NFC-normalized; compared case-sensitively. Template instructions reference it as `{{user:<name>}}`.",
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "maxLength": {
+                "description": "UTF-8 bytes.",
+                "type": "integer"
+              },
+              "defaultValue": {
+                "type": "string"
+              },
+              "templates": {
+                "type": "array",
+                "items": {
+                  "description": "An unarchived AgentTemplate whose current instructions reference the variable.",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "displayName"
+                  ]
+                }
+              },
+              "etag": {
+                "description": "Opaque revision token for If-Match.",
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "name",
+              "description",
+              "maxLength",
+              "defaultValue",
+              "templates",
+              "etag",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "variable"
+        ]
+      },
+      "EndUserVariableValueResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "description": "The End User's value; null while it holds none, when executions use the variable's default. An empty string is an explicit empty value.",
+                "type": "string",
+                "nullable": true
+              },
+              "revision": {
+                "description": "Increases on every write of this End User's value; 0 while never written. Send it as `If-Match: \"<revision>\"` for a conditional write.",
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              }
+            },
+            "required": [
+              "name",
+              "value",
+              "revision"
+            ]
+          }
+        },
+        "required": [
+          "variable"
+        ]
+      },
+      "EndUserVariableValuesResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "description": "The End User's value; null while it holds none, when executions use the variable's default. An empty string is an explicit empty value.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "revision": {
+                  "description": "Increases on every write of this End User's value; 0 while never written. Send it as `If-Match: \"<revision>\"` for a conditional write.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": false
+                }
+              },
+              "required": [
+                "name",
+                "value",
+                "revision"
+              ]
+            }
+          }
+        },
+        "required": [
+          "variables"
+        ]
+      },
+      "EndUserVariablesResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "array",
+            "items": {
+              "description": "An End User Variable: an Organization-defined text slot each End User may hold its own value for.",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "description": "1 to 64 Unicode code points of letters (any language), decimal digits, `_` or `-`, NFC-normalized; compared case-sensitively. Template instructions reference it as `{{user:<name>}}`.",
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "maxLength": {
+                  "description": "UTF-8 bytes.",
+                  "type": "integer"
+                },
+                "defaultValue": {
+                  "type": "string"
+                },
+                "templates": {
+                  "type": "array",
+                  "items": {
+                    "description": "An unarchived AgentTemplate whose current instructions reference the variable.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "displayName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "displayName"
+                    ]
+                  }
+                },
+                "etag": {
+                  "description": "Opaque revision token for If-Match.",
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "name",
+                "description",
+                "maxLength",
+                "defaultValue",
+                "templates",
+                "etag",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "variables"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "agent_instructions_too_large",
+                  "websocket_required",
+                  "binding_commit_unknown",
+                  "binding_receipt_integrity",
+                  "validation_error",
+                  "template_test_busy",
+                  "template_test_closed",
+                  "template_test_expired",
+                  "template_test_dependency_unavailable",
+                  "template_test_model_unavailable",
+                  "template_test_authority_lost",
+                  "invalid_organization_context",
+                  "authentication_required",
+                  "organization_owner_required",
+                  "organization_last_owner",
+                  "organization_already_joined",
+                  "resource_not_found",
+                  "invalid_cursor",
+                  "console_temporarily_unavailable",
+                  "service_configuration_unavailable",
+                  "human_principal_required",
+                  "user_api_key_required",
+                  "organization_membership_required",
+                  "admin_required",
+                  "org_admin_required",
+                  "agent_template_recall_acknowledgment_required",
+                  "agent_template_dependency_conflict",
+                  "agent_template_unavailable",
+                  "session_model_not_allowed",
+                  "session_execution_dependency_unavailable",
+                  "mcp_authorization_required",
+                  "mcp_oauth_unavailable",
+                  "mcp_oauth_confirmation_invalid",
+                  "mcp_authorization_mode_mismatch",
+                  "mcp_credential_rejected",
+                  "mcp_catalog_discovery_failed",
+                  "model_provider_unconfigured",
+                  "sandbox_unconfigured",
+                  "sandbox_validation_pending",
+                  "sandbox_scope_incompatible",
+                  "sandbox_configuration_incompatible",
+                  "sandbox_unavailable",
+                  "vision_model_unsupported",
+                  "vision_image_count_exceeded",
+                  "vision_image_unsupported",
+                  "vision_image_source_too_large",
+                  "vision_image_invalid",
+                  "vision_image_decode_limit_exceeded",
+                  "vision_image_payload_too_large",
+                  "vision_image_processing_unavailable",
+                  "session_not_found",
+                  "session_read_only",
+                  "session_switch_in_progress",
+                  "session_switch_busy",
+                  "session_switch_unsupported",
+                  "session_configuration_epoch_changed",
+                  "provider_unavailable",
+                  "realtime_connection_not_found",
+                  "realtime_connection_live",
+                  "realtime_model_conflict",
+                  "realtime_model_unavailable",
+                  "realtime_voice_unavailable",
+                  "realtime_voice_unsupported",
+                  "realtime_not_enabled",
+                  "realtime_language_unsupported",
+                  "realtime_language_unavailable",
+                  "realtime_connection_ended",
+                  "audio_format_unsupported",
+                  "admission_unavailable",
+                  "turn_not_found",
+                  "checkpoint_runtime_unavailable",
+                  "artifact_not_found",
+                  "chat_image_not_found",
+                  "artifact_cursor_invalid",
+                  "artifact_idempotency_conflict",
+                  "artifact_quota_exceeded",
+                  "artifact_not_writable",
+                  "artifact_revision_conflict",
+                  "artifact_source_not_found",
+                  "artifact_source_not_file",
+                  "artifact_source_changed",
+                  "artifact_storage_contract_unavailable",
+                  "artifact_publish_failed",
+                  "artifact_bytes_need_repair",
+                  "drive_file_not_found",
+                  "drive_file_version_conflict",
+                  "drive_file_too_large",
+                  "drive_path_too_long",
+                  "drive_download_rate_limited",
+                  "drive_download_provider_error",
+                  "drive_download_unavailable",
+                  "invalid_idempotency_key",
+                  "idempotency_key_required",
+                  "session_creation_conflict",
+                  "interaction_input_conflict",
+                  "interaction_not_found",
+                  "interaction_admission_closed",
+                  "interaction_target_conflict",
+                  "client_tool_call_unavailable",
+                  "client_tool_call_settled",
+                  "idempotency_key_reused",
+                  "identity_conversion_command_retired",
+                  "idempotency_in_progress",
+                  "idempotency_key_expired",
+                  "secret_delivery_expired",
+                  "idempotency_completion_failed",
+                  "idempotency_witness_invalid",
+                  "skill_name_conflict",
+                  "skill_delete_blocked",
+                  "mcp_server_delete_blocked",
+                  "mcp_server_name_conflict",
+                  "mcp_server_version_conflict",
+                  "invalid_skill_package",
+                  "skill_ingestion_not_found",
+                  "skill_import_job_not_found",
+                  "skill_import_state_conflict",
+                  "skill_ingestion_expired",
+                  "precondition_required",
+                  "precondition_failed",
+                  "resource_conflict",
+                  "agent_template_profile_unavailable",
+                  "agent_template_dependency_unavailable",
+                  "agent_template_archived",
+                  "agent_template_conflict",
+                  "agent_template_list_changed",
+                  "agent_template_variable_undefined",
+                  "end_user_variable_not_found",
+                  "end_user_variable_name_conflict",
+                  "end_user_variable_default_too_long",
+                  "end_user_variable_values_too_long",
+                  "end_user_variable_templates_too_large",
+                  "end_user_variable_delete_blocked",
+                  "end_user_variable_value_too_long",
+                  "skill_not_found",
+                  "skill_version_not_found",
+                  "skill_file_not_found",
+                  "skill_package_file_rejected",
+                  "skill_package_store_unavailable",
+                  "skill_already_installed",
+                  "skill_installation_not_found",
+                  "skill_upgrade_not_forward",
+                  "unsupported_media_type",
+                  "raw_upload_too_large",
+                  "upload_too_large",
+                  "upload_ticket_invalid",
+                  "upload_failed",
+                  "upload_expired",
+                  "upload_incomplete",
+                  "upload_integrity_failed",
+                  "upload_requires_multipart",
+                  "upload_temporarily_unavailable",
+                  "skill_authoring_forbidden",
+                  "skill_read_forbidden",
+                  "restore_requires_historical_version",
+                  "private_skill_required",
+                  "publication_head_required",
+                  "open_publication_request_exists",
+                  "publication_target_changed",
+                  "publication_conflict",
+                  "publication_request_not_found",
+                  "publication_request_already_decided",
+                  "publication_request_invalidated",
+                  "publication_request_conflict",
+                  "publication_snapshot_not_found",
+                  "scheduler_not_found",
+                  "agent_not_found",
+                  "agent_preview_not_enabled",
+                  "asr_disabled",
+                  "asr_failed",
+                  "turn_admission_closed",
+                  "session_has_active_turn",
+                  "clarification_source_conflict",
+                  "configuration_unavailable",
+                  "organization_api_key_rotation_conflict",
+                  "auth_kind_forbidden",
+                  "billing_target_not_found",
+                  "invalid_billing_usage_query",
+                  "invalid_billing_usage_cursor",
+                  "billing_audit_unavailable",
+                  "session_observation_audit_unavailable",
+                  "drive9_provision_config_conflict",
+                  "runtime_error",
+                  "invalid_credentials",
+                  "invalid_current_password",
+                  "account_already_exists",
+                  "account_not_found",
+                  "password_already_configured",
+                  "google_identity_already_linked",
+                  "verification_not_found",
+                  "verification_code_invalid",
+                  "verification_replaced",
+                  "verification_already_completed",
+                  "verification_expired",
+                  "verification_attempts_exhausted",
+                  "verification_rate_limited",
+                  "login_rate_limited",
+                  "password_rate_limited",
+                  "auth_temporarily_unavailable",
+                  "auth_outcome_unknown",
+                  "password_changed",
+                  "invalid_origin",
+                  "platform_operator_required",
+                  "personal_organization_eligibility_concurrent_change",
+                  "personal_organization_eligibility_unavailable",
+                  "personal_organization_eligibility_outcome_unknown",
+                  "personal_organization_creation_unavailable",
+                  "onboarding_temporarily_unavailable",
+                  "onboarding_outcome_unknown",
+                  "organization_destination_not_available",
+                  "invitation_not_available",
+                  "invitation_not_actionable",
+                  "invite_delivery_failed",
+                  "access_request_not_available",
+                  "access_requests_unavailable"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "PatchEndUserVariableValuesOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "description": "Values to set, by variable name.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "unset": {
+            "description": "Variables whose value to delete, so executions use the default.",
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SetEndUserVariableValueOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "description": "The End User's value, at most the variable's `maxLength` UTF-8 bytes, inserted verbatim.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "UpdateEndUserVariableOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "1 to 64 Unicode code points of letters (any language), decimal digits, `_` or `-`, NFC-normalized; compared case-sensitively. Template instructions reference it as `{{user:<name>}}`.",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the variable holds, for the Organization; up to 1024 characters.",
+            "type": "string",
+            "maxLength": 1024
+          },
+          "maxLength": {
+            "description": "The largest value, in UTF-8 bytes: one of 128, 512, 2048, 4096, 8192. Each reference counts at this length against the 16 KiB Template instructions limit.",
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 128,
+                "maximum": 128
+              },
+              {
+                "type": "number",
+                "minimum": 512,
+                "maximum": 512
+              },
+              {
+                "type": "number",
+                "minimum": 2048,
+                "maximum": 2048
+              },
+              {
+                "type": "number",
+                "minimum": 4096,
+                "maximum": 4096
+              },
+              {
+                "type": "number",
+                "minimum": 8192,
+                "maximum": 8192
+              }
+            ]
+          },
+          "defaultValue": {
+            "description": "The value an execution uses while the End User holds none; at most `maxLength` UTF-8 bytes. Inserted verbatim.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "OrganizationApiKey": {
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+        "type": "http",
+        "description": "Opaque ti_org_<id>_<secret> credential: ASCII alphanumeric id body (1–64), unpadded base64url secret (43 characters from 32 random bytes). Authenticates an Organization machine principal with no acting User. Each handler explicitly chooses whether to admit this principal kind."
+      }
+    }
+  }
+}

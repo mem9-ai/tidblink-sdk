@@ -157,8 +157,11 @@ rename below.
 End User Variables are facts each End User holds its own value for, which
 Template `instructions` reference as `{{user:<name>}}`
 ([mem9-ai/agent-stack#2041](https://github.com/mem9-ai/agent-stack/issues/2041)).
-Their routes need a service with End User Variables; the frozen contracts and
-the service baseline move to such a revision before release.
+The frozen contracts and the service baseline move from
+[7eabff7c](https://github.com/mem9-ai/agent-stack/commit/7eabff7c48143ecd83161040ed95d79fa2d78ad5)
+to
+[e473c0ec](https://github.com/mem9-ai/agent-stack/commit/e473c0ec6781695d0b042d26978e8af0ba0bb09a),
+which serves these routes; nothing else the SDK models changed in between.
 
 - Add `organization.endUserVariables` (`EndUserVariables`) to manage the
   Organization's variables: `list()`, `create({ name, description?,

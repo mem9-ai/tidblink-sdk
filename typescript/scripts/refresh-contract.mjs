@@ -101,6 +101,15 @@ const snapshots = {
       "/api/v1/org/skills/uploads/{uploadId}/publish",
     ],
   },
+  // The Organization's End User Variables and one End User's values of them.
+  "end-user-variables.json": {
+    paths: [
+      "/api/v1/org/end-user-variables",
+      "/api/v1/org/end-user-variables/{name}",
+      `${user}/variables`,
+      `${user}/variables/{name}`,
+    ],
+  },
   // Only the reads: Connectors are served over the Backend Connection.
   "connectors.json": {
     paths: [

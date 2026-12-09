@@ -2,7 +2,7 @@
 export const TIDB_LINK_API_VERSION = "0.0.1" as const;
 /** Exact service baseline for the supported refreshed SDK surface. */
 export const TIDB_LINK_REVISION =
-  "7eabff7c48143ecd83161040ed95d79fa2d78ad5" as const;
+  "e473c0ec6781695d0b042d26978e8af0ba0bb09a" as const;
 
 export {
   TiDBLinkApiError,

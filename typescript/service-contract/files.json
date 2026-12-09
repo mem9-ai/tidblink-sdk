@@ -1,6 +1,6 @@
 {
-  "revision": "7eabff7c48143ecd83161040ed95d79fa2d78ad5",
-  "sourceOpenApiSha256": "991a214f301484580bb98763d3c7fc9530aea343261d42103f2987b5d0e53d7c",
+  "revision": "e473c0ec6781695d0b042d26978e8af0ba0bb09a",
+  "sourceOpenApiSha256": "8bfd80351ea646e9a492366ece6df1e915504b8407a3a6f3c37187d196d8345e",
   "paths": {
     "/api/v1/org/users/{userId}/files": {
       "get": {
@@ -2131,6 +2131,14 @@
                   "agent_template_archived",
                   "agent_template_conflict",
                   "agent_template_list_changed",
+                  "agent_template_variable_undefined",
+                  "end_user_variable_not_found",
+                  "end_user_variable_name_conflict",
+                  "end_user_variable_default_too_long",
+                  "end_user_variable_values_too_long",
+                  "end_user_variable_templates_too_large",
+                  "end_user_variable_delete_blocked",
+                  "end_user_variable_value_too_long",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",
