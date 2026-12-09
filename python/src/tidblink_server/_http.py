@@ -422,10 +422,19 @@ class HttpClient:
         )
 
     async def delete_response(
-        self, path: str, *, outcome_unknown: bool = False, request_id: str | None = None
+        self,
+        path: str,
+        *,
+        if_match: str | None = None,
+        outcome_unknown: bool = False,
+        request_id: str | None = None,
     ) -> HttpResult:
         return await self.response(
-            path, method="DELETE", outcome_unknown=outcome_unknown, request_id=request_id
+            path,
+            method="DELETE",
+            if_match=if_match,
+            outcome_unknown=outcome_unknown,
+            request_id=request_id,
         )
 
     async def response(

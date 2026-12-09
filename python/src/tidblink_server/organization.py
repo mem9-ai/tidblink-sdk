@@ -17,6 +17,7 @@ from ._http import (
 )
 from ._types import OMIT, Omittable
 from .connectors import Connectors
+from .end_user_variables import EndUserVariables
 from .errors import OutcomeUnknownError
 from .skills import Skills
 from .templates import Templates
@@ -95,6 +96,7 @@ class OrganizationClient:
         self._templates = Templates(self._http)
         self._skills = Skills(self._http)
         self._connectors = Connectors(self._http)
+        self._end_user_variables = EndUserVariables(self._http)
 
     async def __aenter__(self) -> OrganizationClient:
         return self
@@ -116,6 +118,14 @@ class OrganizationClient:
     def connectors(self) -> Connectors:
         """Read the Organization's Connectors. Serve one with :meth:`serve_connector`."""
         return self._connectors
+
+    @property
+    def end_user_variables(self) -> EndUserVariables:
+        """End User Variables that Template ``instructions`` reference as ``{{user:<name>}}``.
+
+        Write each End User's values with ``user(user_id).variables``.
+        """
+        return self._end_user_variables
 
     async def close(self) -> None:
         """Close every Session connection opened through this client and stop serving its Connectors, both with reason ``closed``, and close its Backend Connections.

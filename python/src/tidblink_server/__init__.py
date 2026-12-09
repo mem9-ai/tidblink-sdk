@@ -51,6 +51,14 @@ from .connectors import (
     Connectors,
     Connector,
 )
+from .end_user_variables import (
+    EndUserVariables,
+    UserVariables,
+    EndUserVariable,
+    EndUserVariableMaxLength,
+    EndUserVariableTemplate,
+    EndUserVariableValue,
+)
 from .connector_serve import (
     ServedConnector,
     ServedConnectorEnd,
@@ -261,6 +269,12 @@ __all__ = [
     "ServedConnector",
     "ServedConnectorEnd",
     "ToolCallConnector",
+    "EndUserVariables",
+    "UserVariables",
+    "EndUserVariable",
+    "EndUserVariableMaxLength",
+    "EndUserVariableTemplate",
+    "EndUserVariableValue",
     "UserFiles",
     "UserFile",
     "UserFileSource",

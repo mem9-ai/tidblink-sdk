@@ -7,7 +7,7 @@ stay on your backend; do not ship it to browsers or devices.
 ## Supported scope
 
 This package supports Organization information, End User provisioning,
-Template and Skill management, serving Connectors and reading them,
+Template and Skill management, End User Variables, serving Connectors and reading them,
 Template/model discovery, Session management and Template switches,
 text submission, steering, cancellation, checkpoint retry, original-result waiting,
 continuous progress, Client Tools, Session connections over Backend Connections,
@@ -88,7 +88,7 @@ node node_modules/@tidblink/server/examples/create-session.mjs
 ```
 
 `organization.user(userId)` returns an `EndUserClient` with that User's
-Session, file and catalog methods. Selecting a User sends no request.
+Session, file, variable and catalog methods. Selecting a User sends no request.
 Usage reads stay on `organization.getUserUsage(userId, options)` and
 `getUserUsageDetails`.
 Private MCP registration, general Drive entry management, Template switching,
@@ -181,6 +181,85 @@ Each upload creates a new Skill, and an upload is visible only to the Organizati
 API Key that created it. Publish before `expiresAt`, or cancel an unpublished
 upload with `cancelUpload`. `skills.list()` and `skills.get(skillId)` read
 published Skills and their versions.
+
+## End User Variables
+
+An End User Variable is a fact each End User holds its own value for, such as
+what a lamp calls the child or a memory summary your service keeps. Template
+`instructions` reference it as `{{user:<name>}}`. Every execution inserts the
+End User's current value, or the variable's default when the End User holds
+none: each Turn, including Scheduler Turns and Handoffs, and each Realtime
+connection. `\{{user:<name>}}` keeps the text literally, without the backslash.
+
+`organization.endUserVariables` manages the Organization's variables, and
+`organization.user(userId).variables` reads and writes one End User's values.
+Only an Organization API Key reaches values; End User devices and apps cannot.
+
+```js
+const memory = await organization.endUserVariables.create({
+  name: "memory",
+  description: "What the child told the lamp",
+  maxLength: 8192,
+});
+const nickname = await organization.endUserVariables.create({ name: "昵称", defaultValue: "小朋友" });
+// Update and delete take the ETag you read; a stale one is a ConflictError.
+await organization.endUserVariables.update("昵称", { name: "nickname" }, { ifMatch: nickname.etag });
+
+const user = organization.user(userId);
+await user.variables.patch({ set: { nickname: "小明" }, unset: ["memory"] });
+// Write the summary only if nobody wrote it since you read it.
+const current = (await user.variables.list()).find((entry) => entry.name === memory.name);
+await user.variables.set(memory.name, summary, { expectedRevision: current.revision });
+```
+
+| Method | Does |
+|---|---|
+| `endUserVariables.list()` | Every variable, in creation order. |
+| `endUserVariables.create({ name, description?, maxLength?, defaultValue? })` | `maxLength` is 128 (the default), 512, 2048, 4096 or 8192 UTF-8 bytes; `defaultValue` fits in it and defaults to `""`, as does `description` (at most 1024 characters). |
+| `endUserVariables.get(name)` | One variable, with its `etag` and the unarchived `templates` that reference it. |
+| `endUserVariables.update(name, { name?, description?, maxLength?, defaultValue? }, { ifMatch })` | At least one field. A new `name` rewrites the references in every unarchived Template, each getting a new ETag; running Sessions keep resolving the variable, and End User values are kept. |
+| `endUserVariables.delete(name, { ifMatch })` | Deletes every End User's value of it too. |
+| `user.variables.list()` | `{ name, value, revision }` for every variable; `value` is null where the End User holds none. |
+| `user.variables.set(name, value, { expectedRevision? })` | `""` is an explicit empty value. |
+| `user.variables.unset(name, { expectedRevision? })` | Removes the value, so that executions use the default. |
+| `user.variables.patch({ set?, unset? })` | Applies every entry or none and returns every value. A name may not be both set and unset. |
+
+- **Names** are 1 to 64 letters, decimal digits, `_` or `-` in any language,
+  such as `昵称`. They are case-sensitive and compared in NFC. The SDK checks
+  them and percent-encodes them in paths; invalid names and arguments throw a
+  `TypeError` before anything is sent.
+- **When a value applies.** From the End User's next Turn. An open voice
+  connection applies it before its next response where the voice provider
+  supports replacing instructions, otherwise at the next connection. A
+  Session's Template content stays as it was; only values are read anew.
+- **Revisions.** `revision` grows with every set or unset of that End User's
+  value and is 0 when it was never written. With `expectedRevision` a write
+  applies only at that revision; otherwise it is a `ConflictError` with code
+  `precondition_failed`, and nothing is written.
+- **Uncertain outcomes.** Definition and value writes are not repeated
+  automatically. After an `OutcomeUnknownError`, read the variable or the
+  values before writing again.
+- **Templates.** Saving a Template whose `instructions` reference an undefined
+  name is refused with `agent_template_variable_undefined` (409, `details.variables`
+  of `{ name, suggestion }`). Its worst case, with each reference counted at its
+  variable's `maxLength`, must fit 16384 bytes, or it is refused with
+  `agent_instructions_too_large`.
+
+Refusals keep the service's `code` and `details`; 409 and 412 are
+`ConflictError`:
+
+| Code | Status | When | `details` |
+|---|---|---|---|
+| `end_user_variable_not_found` | 404 | The named variable is not defined | `{ names }` |
+| `resource_not_found` | 404 | `userId` is not an End User of the Organization | |
+| `end_user_variable_name_conflict` | 409 | Creating or renaming to an existing name | |
+| `end_user_variable_default_too_long` | 400 | `defaultValue` is longer than `maxLength` | `{ maxLength, length }` |
+| `end_user_variable_values_too_long` | 409 | Lowering `maxLength` below End User values | `{ count }` |
+| `end_user_variable_templates_too_large` | 409 | Raising `maxLength`, or creating a name a Template already contains, would take an unarchived Template over 16384 bytes | `{ limitBytes, templates: [{ id, displayName, worstCaseBytes }] }` |
+| `end_user_variable_delete_blocked` | 409 | Unarchived Templates reference the variable | `{ templates: [{ id, displayName }] }` |
+| `end_user_variable_value_too_long` | 400 | A value is longer than its `maxLength` | `{ name, maxLength, length }` |
+| `precondition_failed` | 412 | A stale `ifMatch` or `expectedRevision` | |
+| `validation_error` | 400 | Another invalid field, such as a `maxLength` that is not an option | |
 
 ## Connectors
 
@@ -1263,7 +1342,7 @@ over the one sent.
 
 Safe reads, keyed Session creation and Template switches use bounded retries
 with the same request identity and key. User creation,
-Session updates, deletion and Realtime mutations are never
+Session updates, deletion, End User Variable writes and Realtime mutations are never
 automatically replayed. Disconnects, unusable success responses, HTTP 408 and
 server failures during these mutations raise `OutcomeUnknownError`. For an HTTP failure, its
 `cause` retains the `TiDBLinkApiError`. `AbortSignal` stops the local request;

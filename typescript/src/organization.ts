@@ -10,6 +10,7 @@ import { EndUserClient } from "./user.js";
 import { Templates } from "./templates.js";
 import { Skills } from "./skills.js";
 import { Connectors } from "./connectors.js";
+import { EndUserVariables } from "./end-user-variables.js";
 import {
   serveConnector,
   type ServeConnectorOptions,
@@ -87,6 +88,7 @@ export class OrganizationClient {
   readonly #templates: Templates;
   readonly #skills: Skills;
   readonly #connectors: Connectors;
+  readonly #endUserVariables: EndUserVariables;
 
   /** Organization Agent Templates. */
   get templates(): Templates {
@@ -101,6 +103,14 @@ export class OrganizationClient {
   /** Read the Organization's Connectors. Serve one with `serveConnector`. */
   get connectors(): Connectors {
     return this.#connectors;
+  }
+
+  /**
+   * End User Variables that Template `instructions` reference as
+   * `{{user:<name>}}`. Write each End User's values with `user(userId).variables`.
+   */
+  get endUserVariables(): EndUserVariables {
+    return this.#endUserVariables;
   }
 
   constructor(options: OrganizationClientOptions) {
@@ -130,6 +140,7 @@ export class OrganizationClient {
     this.#templates = new Templates(this.#http);
     this.#skills = new Skills(this.#http);
     this.#connectors = new Connectors(this.#http);
+    this.#endUserVariables = new EndUserVariables(this.#http);
   }
 
   /**

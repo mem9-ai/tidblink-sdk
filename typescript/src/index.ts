@@ -69,6 +69,18 @@ export type {
 } from "./skills.js";
 export { Connectors } from "./connectors.js";
 export type { Connector } from "./connectors.js";
+export { EndUserVariables, UserVariables } from "./end-user-variables.js";
+export type {
+  EndUserVariable,
+  EndUserVariableMaxLength,
+  EndUserVariableTemplate,
+  CreateEndUserVariableInput,
+  UpdateEndUserVariableInput,
+  EndUserVariableMutationOptions,
+  EndUserVariableValue,
+  EndUserVariableWriteOptions,
+  EndUserVariableValuesPatch,
+} from "./end-user-variables.js";
 export { ServedConnector } from "./connector-serve.js";
 export type { ServeConnectorOptions, ServedConnectorEnd } from "./connector-serve.js";
 export { EndUserClient } from "./user.js";

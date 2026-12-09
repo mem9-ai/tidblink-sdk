@@ -152,6 +152,36 @@ rename below.
   `organization.user(userId).session(sessionId)`; the SDKs still support no
   User API Keys.
 
+### End User Variables
+
+End User Variables are facts each End User holds its own value for, which
+Template `instructions` reference as `{{user:<name>}}`
+([mem9-ai/agent-stack#2041](https://github.com/mem9-ai/agent-stack/issues/2041)).
+Their routes need a service with End User Variables; the frozen contracts and
+the service baseline move to such a revision before release.
+
+- Add `organization.endUserVariables` (`EndUserVariables`) to manage the
+  Organization's variables: `list()`, `create({ name, description?,
+  maxLength?, defaultValue? })`, `get(name)`, `update(name, { name?,
+  description?, maxLength?, defaultValue? }, { ifMatch })` and
+  `delete(name, { ifMatch })`. An `EndUserVariable` carries the `etag` that
+  `update` and `delete` require, and the unarchived `templates` that
+  reference it.
+- Add `user.variables` (`UserVariables`) to read and write one End User's
+  values: `list()`, `set(name, value, { expectedRevision? })`,
+  `unset(name, { expectedRevision? })` and `patch({ set?, unset? })`, which
+  applies every entry or none. An `EndUserVariableValue` is `{ name, value,
+  revision }`, with `value: null` where the End User holds none.
+  `expectedRevision` makes a write conditional; a stale `ifMatch` or
+  `expectedRevision` is a `ConflictError` (`precondition_failed`).
+- Variable names, which may be in any language, are checked locally and
+  percent-encoded in paths. Writes are not repeated automatically; a lost
+  answer is an `OutcomeUnknownError`. Refusals keep the service's `code` and
+  `details`, listed in the README.
+- The Python SDK offers the same as `organization.end_user_variables` and
+  `user.variables`, with `update(name, if_match=..., new_name=...)`,
+  `set(name, value, expected_revision=...)` and `patch(set=..., unset=...)`.
+
 ## 0.5.1
 
 Stable release on the `latest` dist-tag for service
