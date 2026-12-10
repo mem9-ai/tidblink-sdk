@@ -370,9 +370,8 @@ there is no default Template. The other options belong to this Session only:
 
 - `additionalInstructions` are added to the Template instructions. The service
   normalizes line endings to LF and trims whitespace, allows up to 4096 UTF-8
-  bytes after normalization, and rejects unsupported control characters. The
-  Template and additional instructions together are limited to 16 KiB
-  (`agent_instructions_too_large`).
+  bytes after normalization, and rejects unsupported control characters. This
+  limit is separate from the Template's own 16 KiB.
 - `sandbox.profileId` selects a Sandbox profile; omit it or pass `null` to use
   the Template's profile. `sandbox.workingDirectory` is a Drive-relative
   directory and defaults to `.`; creating the Session does not create it.
