@@ -496,3 +496,66 @@ test("the realtime-model PATCH takes the model, the voice or both, and the catal
   assert.deepEqual(Object.keys(properties(catalog.voices.items)).sort(), ["description", "id", "label"]);
   assert(properties(catalog.models.items).voices, "catalog models list their voices");
 });
+
+test("an End User's Skill Allowlist is read and changed idempotently by Organization authority", () => {
+  const allowlist = "/api/v1/org/users/{userId}/skill-allowlist";
+  const list = document.paths[allowlist].get;
+  const add = document.paths[`${allowlist}/{skillId}`].put;
+  const remove = document.paths[`${allowlist}/{skillId}`].delete;
+  assert.deepEqual(Object.keys(document.paths[allowlist]), ["get"]);
+  assert.deepEqual(Object.keys(document.paths[`${allowlist}/{skillId}`]).sort(), [
+    "delete",
+    "put",
+  ]);
+  for (const operation of [list, add, remove]) {
+    assert.deepEqual(operation.security, [{ OrganizationApiKey: [] }]);
+    assert.match(operation.responses["403"].description, /auth_kind_forbidden/);
+    assert.match(operation.responses["404"].description, /resource_not_found/);
+    // Neither change takes a key or a precondition: both are idempotent.
+    assert.equal(operation.requestBody, undefined);
+    assert(
+      operation.parameters.every((p) => p.in === "path"),
+      operation.operationId,
+    );
+  }
+  assert.match(add.description, /already on the Allowlist changes nothing/);
+  assert.match(remove.description, /does not hold changes nothing/);
+  assert.match(add.responses["404"].description, /skill_allowlist_skill_not_found/);
+  assert.match(
+    add.responses["409"].description,
+    /skill_allowlist_skill_not_organization/,
+  );
+  assert.deepEqual(Object.keys(remove.responses).sort(), ["204", "401", "403", "404"]);
+  assert.equal(remove.responses["204"].content, undefined);
+  const codes = schema("ErrorEnvelope").properties.error.properties.code.enum;
+  for (const code of [
+    "skill_allowlist_skill_not_found",
+    "skill_allowlist_skill_not_organization",
+  ])
+    assert(codes.includes(code), code);
+
+  const listed = list.responses["200"].content["application/json"].schema;
+  assert.equal(listed.$ref, "#/components/schemas/SkillAllowlistResponseOpenApiDto");
+  assert.deepEqual(schema("SkillAllowlistResponseOpenApiDto").required, ["skills"]);
+  const added = add.responses["200"].content["application/json"].schema;
+  assert.equal(added.$ref, "#/components/schemas/SkillAllowlistEntryResponseOpenApiDto");
+  assert.deepEqual(schema("SkillAllowlistEntryResponseOpenApiDto").required, ["skill"]);
+  for (const entry of [
+    properties(schema("SkillAllowlistResponseOpenApiDto")).skills.items,
+    properties(schema("SkillAllowlistEntryResponseOpenApiDto")).skill,
+  ]) {
+    assert.deepEqual(entry.required, ["skillId", "name", "addedAt", "addedBy"]);
+    assert.deepEqual(Object.keys(properties(entry)).sort(), [
+      "addedAt",
+      "addedBy",
+      "name",
+      "skillId",
+    ]);
+    assert.equal(properties(entry).addedAt.format, "date-time");
+    const [key, console] = properties(entry).addedBy.oneOf;
+    assert.deepEqual(properties(key).kind.enum, ["organization_api_key"]);
+    assert.deepEqual(key.required, ["kind", "organizationApiKeyId"]);
+    assert.deepEqual(properties(console).kind.enum, ["console"]);
+    assert.deepEqual(console.required, ["kind"]);
+  }
+});

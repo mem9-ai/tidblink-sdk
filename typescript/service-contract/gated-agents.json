@@ -1,6 +1,6 @@
 {
-  "revision": "7eabff7c48143ecd83161040ed95d79fa2d78ad5",
-  "sourceOpenApiSha256": "991a214f301484580bb98763d3c7fc9530aea343261d42103f2987b5d0e53d7c",
+  "revision": "969562211c9b76b4d6e9f03a44b69209c4314742",
+  "sourceOpenApiSha256": "546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a",
   "paths": {
     "/api/v1/org/users/{userId}/agents": {
       "post": {
@@ -557,7 +557,7 @@
             }
           },
           "400": {
-            "description": "validation_error: the body or Idempotency-Key is invalid, or the Agent Session defaults are no longer accepted by Session creation.",
+            "description": "validation_error: the body or Idempotency-Key is invalid, or the Agent Session defaults are no longer accepted by Session creation. A refused `tools` lists each broken declaration rule in `details` as `{ path, reason }`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1602,6 +1602,9 @@
                   "realtime_model_unavailable",
                   "realtime_voice_unavailable",
                   "realtime_voice_unsupported",
+                  "realtime_voice_sample_invalid",
+                  "realtime_voice_limit_reached",
+                  "realtime_custom_voices_unavailable",
                   "realtime_not_enabled",
                   "realtime_language_unsupported",
                   "realtime_language_unavailable",
@@ -1664,6 +1667,16 @@
                   "agent_template_archived",
                   "agent_template_conflict",
                   "agent_template_list_changed",
+                  "agent_template_variable_undefined",
+                  "end_user_variable_not_found",
+                  "end_user_variable_name_conflict",
+                  "end_user_variable_default_too_long",
+                  "end_user_variable_values_too_long",
+                  "end_user_variable_templates_too_large",
+                  "end_user_variable_delete_blocked",
+                  "end_user_variable_value_too_long",
+                  "skill_allowlist_skill_not_found",
+                  "skill_allowlist_skill_not_organization",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",

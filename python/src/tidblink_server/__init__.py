@@ -78,6 +78,11 @@ from .session_drive_files import (
     SessionDriveFiles,
     SessionDriveFileTicket,
 )
+from .skill_allowlist import (
+    SkillAllowlist,
+    SkillAllowlistAddedBy,
+    SkillAllowlistEntry,
+)
 from .skills import (
     Skills,
     SkillSummary,
@@ -195,9 +200,9 @@ from .user import AgentModelCatalog, AgentTemplate, AgentTemplatePage, EndUserCl
 #: TiDB Link OpenAPI version supported by this SDK release.
 TIDB_LINK_API_VERSION = "0.0.1"
 #: Exact service baseline for the supported SDK surface.
-TIDB_LINK_REVISION = "7eabff7c48143ecd83161040ed95d79fa2d78ad5"
+TIDB_LINK_REVISION = "969562211c9b76b4d6e9f03a44b69209c4314742"
 #: SHA-256 of that service revision's ``docs/openapi.yaml``.
-TIDB_LINK_OPENAPI_SHA256 = "991a214f301484580bb98763d3c7fc9530aea343261d42103f2987b5d0e53d7c"
+TIDB_LINK_OPENAPI_SHA256 = "546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a"
 
 __all__ = [
     "OMIT",
@@ -286,6 +291,9 @@ __all__ = [
     "SkillDetail",
     "SkillUpload",
     "SkillUploadState",
+    "SkillAllowlist",
+    "SkillAllowlistEntry",
+    "SkillAllowlistAddedBy",
     "Templates",
     "Template",
     "TemplateSummary",

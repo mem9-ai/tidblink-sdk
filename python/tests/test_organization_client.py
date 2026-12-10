@@ -280,6 +280,8 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
                 "templates": [],
                 "models": [],
                 "session": {"sessionId": "session_1"},
+                "skills": [],
+                "skill": {"skillId": "skill_1"},
                 "hasMore": False,
                 "nextCursor": None,
             },
@@ -303,6 +305,9 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
     await owner.list_agent_templates()
     await owner.list_models()
     await owner.list_realtime_models()
+    await owner.skill_allowlist.list()
+    await owner.skill_allowlist.add("skill_1")
+    await owner.skill_allowlist.remove("skill_1")
     assert [call.path for call in service.calls] == [
         "/api/v1/org/users/user_1/sessions",
         "/api/v1/org/users/user_1/sessions?limit=2",
@@ -310,6 +315,9 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
         "/api/v1/org/users/user_1/agent-templates",
         "/api/v1/org/users/user_1/agent-models",
         "/api/v1/org/users/user_1/realtime-models",
+        "/api/v1/org/users/user_1/skill-allowlist",
+        "/api/v1/org/users/user_1/skill-allowlist/skill_1",
+        "/api/v1/org/users/user_1/skill-allowlist/skill_1",
     ]
     assert all(call.headers["authorization"] == f"Bearer {KEY}" for call in service.calls)
     assert KEY not in repr(owner)

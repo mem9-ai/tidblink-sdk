@@ -384,8 +384,9 @@ test("Organization authority selects an explicit owner across existing resource 
     response.setHeader("content-type", "application/json");
     response.setHeader("etag", '"revision-1"');
     response.end(JSON.stringify({
-      sessions: [], templates: [], models: [], files: [],
+      sessions: [], templates: [], models: [], files: [], skills: [],
       session: { sessionId: "session_1" },
+      skill: { skillId: "skill_1" },
       capabilities: {}, hasMore: false, nextCursor: null,
     }));
   });
@@ -402,6 +403,9 @@ test("Organization authority selects an explicit owner across existing resource 
   await owner.listRealtimeModels();
   await owner.files.list();
   await owner.files.capabilities();
+  await owner.skillAllowlist.list();
+  await owner.skillAllowlist.add("skill_1");
+  await owner.skillAllowlist.remove("skill_1");
   assert.deepEqual(calls.map(({ url }) => url), [
     "/api/v1/org/users/user_1/sessions",
     "/api/v1/org/users/user_1/sessions?limit=2",
@@ -411,6 +415,9 @@ test("Organization authority selects an explicit owner across existing resource 
     "/api/v1/org/users/user_1/realtime-models",
     "/api/v1/org/users/user_1/files",
     "/api/v1/org/users/user_1/drive/upload-capabilities",
+    "/api/v1/org/users/user_1/skill-allowlist",
+    "/api/v1/org/users/user_1/skill-allowlist/skill_1",
+    "/api/v1/org/users/user_1/skill-allowlist/skill_1",
   ]);
   assert(calls.every(({ authorization }) => authorization === `Bearer ${organizationApiKey}`));
   assert(!inspect(owner).includes(organizationApiKey));

@@ -184,3 +184,81 @@ test("an Organization creates, replaces and archives a Template and starts a Ses
     (error) => error instanceof TiDBLinkApiError && error.status === 404,
   );
 });
+
+test("an Organization marks a Restricted Template Skill and manages an End User's Skill Allowlist", async () => {
+  const organization = new OrganizationClient({ baseUrl, apiKey });
+  const upload = await organization.skills.upload({
+    bytes: skillPackage(id("sdk_restricted")),
+    idempotencyKey: id("upload"),
+  });
+  await organization.skills.waitForUpload(upload.uploadId, { intervalMs: 250, timeoutMs: 30_000 });
+  await organization.skills.publish(upload.uploadId, { idempotencyKey: id("publish") });
+  const published = await organization.skills.waitForUpload(upload.uploadId, {
+    until: ["done", "failed", "aborted"],
+    intervalMs: 250,
+    timeoutMs: 30_000,
+  });
+  assert.equal(published.state, "done");
+  const { skillId, version } = published;
+  const { skill } = await organization.skills.get(skillId);
+
+  const catalog = await organization.templates.catalog();
+  const content = {
+    identity: { agentName: "SDK Restricted" },
+    sandbox: { profileId: catalog.sandboxes[0].id },
+    realtime: { language: "en-US" },
+    skills: [{ skillId, version, restricted: true }],
+  };
+  const displayName = `SDK Restricted ${randomUUID()}`;
+  const created = await organization.templates.create({
+    displayName,
+    content,
+    idempotencyKey: id("template"),
+  });
+  assert.deepEqual(created.content.skills, [{ skillId, version, restricted: true }]);
+  // The service stores only a true mark, so an unrestricted reference reads without it.
+  const replaced = await organization.templates.replace(
+    created.template.id,
+    { displayName, content: { ...content, skills: [{ skillId, version, restricted: false }] } },
+    { ifMatch: created.template.etag, idempotencyKey: id("replace") },
+  );
+  assert.deepEqual(replaced.content.skills, [{ skillId, version }]);
+
+  const allowlist = organization.user(userId).skillAllowlist;
+  const added = await allowlist.add(skillId);
+  assert.equal(added.skillId, skillId);
+  assert.equal(added.name, skill.name);
+  assert.equal(added.addedBy.kind, "organization_api_key");
+  assert(!Number.isNaN(Date.parse(added.addedAt)));
+  // Adding again changes nothing and returns the existing entry.
+  assert.deepEqual(await allowlist.add(skillId), added);
+  assert.deepEqual(
+    (await allowlist.list()).find((entry) => entry.skillId === skillId),
+    added,
+  );
+  await allowlist.remove(skillId);
+  // Removing a Skill the Allowlist does not hold changes nothing.
+  await allowlist.remove(skillId);
+  assert(!(await allowlist.list()).some((entry) => entry.skillId === skillId));
+
+  await assert.rejects(
+    allowlist.add(id("missing")),
+    (error) =>
+      error instanceof TiDBLinkApiError &&
+      error.status === 404 &&
+      error.code === "skill_allowlist_skill_not_found",
+  );
+  const foreign = new OrganizationClient({ baseUrl, apiKey: foreignApiKey });
+  await assert.rejects(
+    foreign.user(userId).skillAllowlist.list(),
+    (error) =>
+      error instanceof TiDBLinkApiError &&
+      error.status === 404 &&
+      error.code === "resource_not_found",
+  );
+
+  await organization.templates.archive(created.template.id, {
+    ifMatch: replaced.template.etag,
+    idempotencyKey: id("archive"),
+  });
+});

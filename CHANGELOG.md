@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Restricted Skills and Skill Allowlists
+
+- Add `user.skillAllowlist`, a `SkillAllowlist` of the Organization Skills the
+  End User may use where a Template marks them Restricted: `list()` returns
+  `SkillAllowlistEntry` records (`skillId`, `name`, `addedAt`, `addedBy`),
+  `add(skillId)` returns the added or existing entry and `remove(skillId)`
+  returns nothing. Each takes `{ requestId?, signal? }`. Adding and removing
+  are idempotent: they are retried automatically and are safe to repeat, also
+  after an `OutcomeUnknownError`. An unknown Skill is refused with
+  `skill_allowlist_skill_not_found` (404), a Private Skill with
+  `skill_allowlist_skill_not_organization` (409, a `ConflictError`).
+- A Template's `content.skills[]` entry takes `restricted?: boolean`: `true`
+  makes it a Restricted Skill, used only while the Session owner's Skill
+  Allowlist holds it. Reads omit `false`, and the content stays
+  `agent-template-content@7`.
+- The Python SDK offers the same as `user.skill_allowlist` with `list()`,
+  `add(skill_id)` and `remove(skill_id)`, exports `SkillAllowlist`,
+  `SkillAllowlistEntry` and `SkillAllowlistAddedBy`, and adds
+  `restricted: NotRequired[bool]` to Template Skill references.
+- Align with service
+  [96956221](https://github.com/mem9-ai/agent-stack/commit/969562211c9b76b4d6e9f03a44b69209c4314742),
+  OpenAPI SHA-256
+  `546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a`
+  (mem9-ai/agent-stack#2063, not yet merged): its frozen OpenAPI subsets add the
+  Skill Allowlist routes, the `restricted` mark, the two Skill Allowlist error
+  codes and the custom Realtime Voice error codes.
+
+### Other changes
+
 - The lamp example's Session connections pass `onError` (`on_error` in
   Python), which logs. Before, a lamp that answered after the Turn was
   cancelled or its call's deadline passed, whose result the core refuses as

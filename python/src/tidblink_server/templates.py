@@ -40,6 +40,10 @@ class TemplateRealtime(TypedDict):
 class TemplateSkillReference(TypedDict):
     skillId: str
     version: int
+    #: ``True`` makes it a Restricted Skill: a Run uses it only while the
+    #: Session owner's Skill Allowlist (``user.skill_allowlist``) holds the
+    #: Skill. Omitted or ``False`` offers it to every End User; reads omit ``False``.
+    restricted: NotRequired[bool]
 
 
 class TemplateMcpServerReference(TypedDict):

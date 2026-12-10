@@ -10,7 +10,7 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([7eabff7c](https://github.com/mem9-ai/agent-stack/commit/7eabff7c48143ecd83161040ed95d79fa2d78ad5)).
+revision ([96956221](https://github.com/mem9-ai/agent-stack/commit/969562211c9b76b4d6e9f03a44b69209c4314742)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
@@ -18,7 +18,8 @@ Python.
 ## Supported scope
 
 Organization information, End User provisioning, Template and Skill
-management, serving Connectors and reading them, Template/model discovery, Session
+management, Restricted Skills and End User Skill Allowlists, serving Connectors
+and reading them, Template/model discovery, Session
 management and Template switches, text submission, steering, cancellation,
 checkpoint retry, original-result waiting, Client Tools, Session connections
 over Backend Connections with progress and events, File Notifications and
@@ -282,6 +283,20 @@ catalog = await organization.templates.catalog()
 created = await organization.templates.create(display_name="Support assistant", content=content, idempotency_key=key)
 upload = await organization.skills.upload(data=zip_bytes, idempotency_key=upload_key)
 connectors = await organization.connectors.list()
+```
+
+A Template's `content["skills"]` entry with `"restricted": True` is a
+[Restricted Skill](../typescript/README.md#restricted-skills-and-skill-allowlists):
+a Run uses it only while the Session owner's Skill Allowlist holds it.
+`user.skill_allowlist` manages that Allowlist; adding and removing are
+idempotent, retried automatically and safe to repeat:
+
+```python
+content["skills"] = [{"skillId": premium_skill_id, "version": 1, "restricted": True}]
+allowlist = organization.user(user_id).skill_allowlist
+entry = await allowlist.add(premium_skill_id)  # the existing entry if already there
+entries = await allowlist.list()  # [{"skillId", "name", "addedAt", "addedBy"}]
+await allowlist.remove(premium_skill_id)
 ```
 
 A Connector is a **cloud capability**: functions your backend provides to the

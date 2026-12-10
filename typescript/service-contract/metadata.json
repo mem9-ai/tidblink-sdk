@@ -1,14 +1,14 @@
 {
-  "tidbLinkRevision": "7eabff7c48143ecd83161040ed95d79fa2d78ad5",
+  "tidbLinkRevision": "969562211c9b76b4d6e9f03a44b69209c4314742",
   "tidbLinkApiVersion": "0.0.1",
-  "sourceOpenApiSha256": "991a214f301484580bb98763d3c7fc9530aea343261d42103f2987b5d0e53d7c",
+  "sourceOpenApiSha256": "546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a",
   "snapshots": {
-    "openapi.json": "2ec4275b5744f1840192d30df76f02ebff3e4f653298d749c2b499ec4197b744",
-    "files.json": "aded36618c146c824920915662143b62f99eddb04e910bbe0a508f1723fa9e5a",
-    "management.json": "8692182a7ee8984e3c38a1dcd30704ba9dcd666565a1f58d2117cde77143222d",
-    "connectors.json": "98374a1df0cdecb77d9a0a9dff48a4d5deb5b57fdfb101f9ea926eac821aa852",
-    "audio.json": "186d368177a036bcafca5ceb04df7eae824b92fd5b9f1dd16f5393774074b967",
-    "gated-agents.json": "c044984344badc1e3f3c4cad23f2fbc2840fe023f899c1d215dab124f23d3282",
-    "backend-connection.json": "c63da1ed4708b128f85cfc618c888a76e3749b42d5586d9d87e83bf1210d2b16"
+    "openapi.json": "47b5b6812b5568987d746b15bebd7a595fd20f0beb4f665450afe4b6e23e65a4",
+    "files.json": "9fc8a580f67f608f10ceb398aea9849ff7bab5b9527fa9e3a522f641d4d8faf8",
+    "management.json": "0a6b62ea15fcdd4687943d63fb2fb2c8dc65dc451c27266761e23fbdda4cd7cf",
+    "connectors.json": "9d601a52bdedd2c76877956d6940d95c8aa0d69832fe2ff9d4cb96431da99123",
+    "audio.json": "b1fa855f8845be82b13ab148a2c1467bfd5f88e3afc36e017e0ecfa0a5d3170d",
+    "gated-agents.json": "7276382a1bae6f64eb9412f95c5be01497f3fe266fc781fda6efadf68fbe8a48",
+    "backend-connection.json": "f5aac30d6402f97d14fa8632621a126f3132746a843c976f3c0091b1fa893e8b"
   }
 }

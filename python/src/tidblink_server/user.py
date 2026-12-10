@@ -13,6 +13,7 @@ from .files import UserFiles
 from .history import BillingTag
 from .realtime import RealtimeModelCatalog
 from .session import Session, SessionSandboxSelection, create_session
+from .skill_allowlist import SkillAllowlist
 
 
 class AgentTemplate(TypedDict):
@@ -61,6 +62,7 @@ class EndUserClient:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
         self._files = UserFiles(http)
+        self._skill_allowlist = SkillAllowlist(http)
 
     @property
     def user_id(self) -> str:
@@ -70,6 +72,11 @@ class EndUserClient:
     @property
     def files(self) -> UserFiles:
         return self._files
+
+    @property
+    def skill_allowlist(self) -> SkillAllowlist:
+        """The Organization Skills this End User may use where a Template restricts them."""
+        return self._skill_allowlist
 
     async def create_session(
         self,

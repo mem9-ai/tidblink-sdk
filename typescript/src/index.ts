@@ -2,7 +2,7 @@
 export const TIDB_LINK_API_VERSION = "0.0.1" as const;
 /** Exact service baseline for the supported refreshed SDK surface. */
 export const TIDB_LINK_REVISION =
-  "7eabff7c48143ecd83161040ed95d79fa2d78ad5" as const;
+  "969562211c9b76b4d6e9f03a44b69209c4314742" as const;
 
 export {
   TiDBLinkApiError,
@@ -72,6 +72,11 @@ export type { Connector } from "./connectors.js";
 export { ServedConnector } from "./connector-serve.js";
 export type { ServeConnectorOptions, ServedConnectorEnd } from "./connector-serve.js";
 export { EndUserClient } from "./user.js";
+export { SkillAllowlist } from "./skill-allowlist.js";
+export type {
+  SkillAllowlistEntry,
+  SkillAllowlistAddedBy,
+} from "./skill-allowlist.js";
 export type {
   AgentTemplate,
   AgentTemplatePage,
