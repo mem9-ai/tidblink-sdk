@@ -450,7 +450,10 @@ export class HttpClient {
 
   deleteResponse<T>(
     path: string,
-    options?: Pick<RequestOptions, "outcomeUnknown" | "requestId" | "signal">,
+    options?: Pick<
+      RequestOptions,
+      "ifMatch" | "outcomeUnknown" | "requestId" | "signal"
+    >,
   ): Promise<HttpResult<T>> {
     return this.response(path, { ...options, method: "DELETE" });
   }

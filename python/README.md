@@ -10,7 +10,7 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([96956221](https://github.com/mem9-ai/agent-stack/commit/969562211c9b76b4d6e9f03a44b69209c4314742)).
+revision ([d07765e3](https://github.com/mem9-ai/agent-stack/commit/d07765e39e1ad5e6c77b70eec477719da0cbdd97)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
@@ -18,8 +18,8 @@ Python.
 ## Supported scope
 
 Organization information, End User provisioning, Template and Skill
-management, Restricted Skills and End User Skill Allowlists, serving Connectors
-and reading them, Template/model discovery, Session
+management, End User Variables, Restricted Skills and End User
+Skill Allowlists, serving Connectors and reading them, Template/model discovery, Session
 management and Template switches, text submission, steering, cancellation,
 checkpoint retry, original-result waiting, Client Tools, Session connections
 over Backend Connections with progress and events, File Notifications and
@@ -275,6 +275,34 @@ usage = await organization.get_user_usage(
 `session.stream_audio(...)` yields the audio Turn's events. Leaving it early
 should close it (`await stream.aclose()` or `contextlib.aclosing`), which may
 request interruption of the Turn, as breaking the loop does in TypeScript.
+
+## End User Variables
+
+```python
+memory = await organization.end_user_variables.create(
+    name="memory", description="What the child told the lamp", max_length=8192
+)
+nickname = await organization.end_user_variables.create(name="昵称", default_value="小朋友")
+# Update and delete take the ETag you read; a stale one raises ConflictError.
+await organization.end_user_variables.update("昵称", if_match=nickname["etag"], new_name="nickname")
+
+user = organization.user(user_id)
+await user.variables.patch(set={"nickname": "小明"}, unset=["memory"])
+# Write the summary only if nobody wrote it since you read it.
+current = next(entry for entry in await user.variables.list() if entry["name"] == memory["name"])
+await user.variables.set(memory["name"], summary, expected_revision=current["revision"])
+```
+
+`organization.end_user_variables` has `list`, `create(name=..., description=...,
+max_length=..., default_value=...)`, `get(name)`, `update(name, if_match=...,
+new_name=..., description=..., max_length=..., default_value=...)`, where
+`new_name` renames the variable, and `delete(name, if_match=...)`.
+`user.variables` has `list`, `set(name, value, expected_revision=...)`,
+`unset(name, expected_revision=...)` and `patch(set=..., unset=...)`. Variables
+and values are dictionaries with the service's field names. Names are checked
+and percent-encoded locally. See the TypeScript README's
+[End User Variables](../typescript/README.md#end-user-variables) for names,
+revisions, when a value applies and the refusal codes.
 
 ## Management and Connectors
 

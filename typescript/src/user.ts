@@ -1,4 +1,5 @@
 import { UserFiles } from "./files.js";
+import { UserVariables } from "./end-user-variables.js";
 import {
   requestOptions,
   HttpClient,
@@ -60,6 +61,7 @@ let endUserHttpOf: (user: EndUserClient) => HttpClient;
 export class EndUserClient {
   readonly #http: HttpClient;
   readonly #files: UserFiles;
+  readonly #variables: UserVariables;
   readonly #skillAllowlist: SkillAllowlist;
 
   static {
@@ -70,6 +72,11 @@ export class EndUserClient {
     return this.#files;
   }
 
+  /** The End User's values of the Organization's End User Variables. */
+  get variables(): UserVariables {
+    return this.#variables;
+  }
+
   /** The Organization Skills this End User may use where a Template restricts them. */
   get skillAllowlist(): SkillAllowlist {
     return this.#skillAllowlist;
@@ -78,6 +85,7 @@ export class EndUserClient {
   constructor(http: HttpClient) {
     this.#http = http;
     this.#files = new UserFiles(http);
+    this.#variables = new UserVariables(http);
     this.#skillAllowlist = new SkillAllowlist(http);
   }
 

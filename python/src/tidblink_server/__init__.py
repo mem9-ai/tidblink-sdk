@@ -51,6 +51,14 @@ from .connectors import (
     Connectors,
     Connector,
 )
+from .end_user_variables import (
+    EndUserVariables,
+    UserVariables,
+    EndUserVariable,
+    EndUserVariableMaxLength,
+    EndUserVariableTemplate,
+    EndUserVariableValue,
+)
 from .connector_serve import (
     ServedConnector,
     ServedConnectorEnd,
@@ -200,9 +208,9 @@ from .user import AgentModelCatalog, AgentTemplate, AgentTemplatePage, EndUserCl
 #: TiDB Link OpenAPI version supported by this SDK release.
 TIDB_LINK_API_VERSION = "0.0.1"
 #: Exact service baseline for the supported SDK surface.
-TIDB_LINK_REVISION = "969562211c9b76b4d6e9f03a44b69209c4314742"
+TIDB_LINK_REVISION = "d07765e39e1ad5e6c77b70eec477719da0cbdd97"
 #: SHA-256 of that service revision's ``docs/openapi.yaml``.
-TIDB_LINK_OPENAPI_SHA256 = "546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a"
+TIDB_LINK_OPENAPI_SHA256 = "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8"
 
 __all__ = [
     "OMIT",
@@ -266,6 +274,12 @@ __all__ = [
     "ServedConnector",
     "ServedConnectorEnd",
     "ToolCallConnector",
+    "EndUserVariables",
+    "UserVariables",
+    "EndUserVariable",
+    "EndUserVariableMaxLength",
+    "EndUserVariableTemplate",
+    "EndUserVariableValue",
     "UserFiles",
     "UserFile",
     "UserFileSource",

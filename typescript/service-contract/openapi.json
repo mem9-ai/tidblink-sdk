@@ -7264,7 +7264,7 @@
             "nullable": true
           },
           "voices": {
-            "description": "Published Realtime Voices; a Session selects one by id as realtimeVoice.",
+            "description": "Published Realtime Voices and the Organization's custom voices (rv_…); a Session selects one by id as realtimeVoice.",
             "type": "array",
             "items": {
               "type": "object",
@@ -7501,8 +7501,12 @@
                     "output"
                   ]
                 },
+                "customVoices": {
+                  "description": "Whether the model speaks the Organization's custom voices (ADR 0122).",
+                  "type": "boolean"
+                },
                 "voices": {
-                  "description": "Ids of the Realtime Voices this model speaks.",
+                  "description": "Ids of the Realtime Voices this model speaks, including the Organization's custom voices when customVoices.",
                   "type": "array",
                   "items": {
                     "type": "string"
@@ -7517,6 +7521,7 @@
                 "languages",
                 "endpointingModes",
                 "audio",
+                "customVoices",
                 "voices"
               ]
             }

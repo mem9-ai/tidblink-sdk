@@ -9,6 +9,7 @@ from typing import Literal, TypedDict
 from ._http import HttpClient, pagination_query, query_string, template_filter
 from ._types import OMIT, Omittable
 from .client_tools import ClientToolDeclaration
+from .end_user_variables import UserVariables
 from .files import UserFiles
 from .history import BillingTag
 from .realtime import RealtimeModelCatalog
@@ -62,6 +63,7 @@ class EndUserClient:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
         self._files = UserFiles(http)
+        self._variables = UserVariables(http)
         self._skill_allowlist = SkillAllowlist(http)
 
     @property
@@ -72,6 +74,11 @@ class EndUserClient:
     @property
     def files(self) -> UserFiles:
         return self._files
+
+    @property
+    def variables(self) -> UserVariables:
+        """The End User's values of the Organization's End User Variables."""
+        return self._variables
 
     @property
     def skill_allowlist(self) -> SkillAllowlist:

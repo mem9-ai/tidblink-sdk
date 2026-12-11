@@ -22,12 +22,15 @@
   `SkillAllowlistEntry` and `SkillAllowlistAddedBy`, and adds
   `restricted: NotRequired[bool]` to Template Skill references.
 - Align with service
-  [96956221](https://github.com/mem9-ai/agent-stack/commit/969562211c9b76b4d6e9f03a44b69209c4314742),
+  [d07765e3](https://github.com/mem9-ai/agent-stack/commit/d07765e39e1ad5e6c77b70eec477719da0cbdd97),
   OpenAPI SHA-256
-  `546e155bae6598d80905d14adc02a5bf828b2d23945780f7454a1e2cdbded93a`
-  (mem9-ai/agent-stack#2063, not yet merged): its frozen OpenAPI subsets add the
-  Skill Allowlist routes, the `restricted` mark, the two Skill Allowlist error
-  codes and the custom Realtime Voice error codes.
+  `c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8`, which
+  merges mem9-ai/agent-stack#2063. From
+  [e473c0ec](https://github.com/mem9-ai/agent-stack/commit/e473c0ec6781695d0b042d26978e8af0ba0bb09a)
+  its frozen OpenAPI subsets add the Skill Allowlist routes, the `restricted`
+  mark, the two Skill Allowlist error codes and the custom Realtime Voice error
+  codes. The Realtime model list also reports `customVoices` and the
+  Organization's custom voices, which this SDK does not model yet.
 
 ### Other changes
 
@@ -180,6 +183,39 @@ rename below.
 - The methods are on the Organization-scoped Session handle,
   `organization.user(userId).session(sessionId)`; the SDKs still support no
   User API Keys.
+
+### End User Variables
+
+End User Variables are facts each End User holds its own value for, which
+Template `instructions` reference as `{{user:<name>}}`
+([mem9-ai/agent-stack#2041](https://github.com/mem9-ai/agent-stack/issues/2041)).
+The frozen contracts and the service baseline move from
+[7eabff7c](https://github.com/mem9-ai/agent-stack/commit/7eabff7c48143ecd83161040ed95d79fa2d78ad5)
+to
+[e473c0ec](https://github.com/mem9-ai/agent-stack/commit/e473c0ec6781695d0b042d26978e8af0ba0bb09a),
+which serves these routes; nothing else the SDK models changed in between.
+
+- Add `organization.endUserVariables` (`EndUserVariables`) to manage the
+  Organization's variables: `list()`, `create({ name, description?,
+  maxLength?, defaultValue? })`, `get(name)`, `update(name, { name?,
+  description?, maxLength?, defaultValue? }, { ifMatch })` and
+  `delete(name, { ifMatch })`. An `EndUserVariable` carries the `etag` that
+  `update` and `delete` require, and the unarchived `templates` that
+  reference it.
+- Add `user.variables` (`UserVariables`) to read and write one End User's
+  values: `list()`, `set(name, value, { expectedRevision? })`,
+  `unset(name, { expectedRevision? })` and `patch({ set?, unset? })`, which
+  applies every entry or none. An `EndUserVariableValue` is `{ name, value,
+  revision }`, with `value: null` where the End User holds none.
+  `expectedRevision` makes a write conditional; a stale `ifMatch` or
+  `expectedRevision` is a `ConflictError` (`precondition_failed`).
+- Variable names, which may be in any language, are checked locally and
+  percent-encoded in paths. Writes are not repeated automatically; a lost
+  answer is an `OutcomeUnknownError`. Refusals keep the service's `code` and
+  `details`, listed in the README.
+- The Python SDK offers the same as `organization.end_user_variables` and
+  `user.variables`, with `update(name, if_match=..., new_name=...)`,
+  `set(name, value, expected_revision=...)` and `patch(set=..., unset=...)`.
 
 ## 0.5.1
 
