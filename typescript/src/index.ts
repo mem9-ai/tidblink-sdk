@@ -2,7 +2,7 @@
 export const TIDB_LINK_API_VERSION = "0.0.1" as const;
 /** Exact service baseline for the supported refreshed SDK surface. */
 export const TIDB_LINK_REVISION =
-  "7eabff7c48143ecd83161040ed95d79fa2d78ad5" as const;
+  "e473c0ec6781695d0b042d26978e8af0ba0bb09a" as const;
 
 export {
   TiDBLinkApiError,
@@ -69,6 +69,18 @@ export type {
 } from "./skills.js";
 export { Connectors } from "./connectors.js";
 export type { Connector } from "./connectors.js";
+export { EndUserVariables, UserVariables } from "./end-user-variables.js";
+export type {
+  EndUserVariable,
+  EndUserVariableMaxLength,
+  EndUserVariableTemplate,
+  CreateEndUserVariableInput,
+  UpdateEndUserVariableInput,
+  EndUserVariableMutationOptions,
+  EndUserVariableValue,
+  EndUserVariableWriteOptions,
+  EndUserVariableValuesPatch,
+} from "./end-user-variables.js";
 export { ServedConnector } from "./connector-serve.js";
 export type { ServeConnectorOptions, ServedConnectorEnd } from "./connector-serve.js";
 export { EndUserClient } from "./user.js";

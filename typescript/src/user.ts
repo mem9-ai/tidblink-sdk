@@ -1,4 +1,5 @@
 import { UserFiles } from "./files.js";
+import { UserVariables } from "./end-user-variables.js";
 import {
   requestOptions,
   HttpClient,
@@ -59,6 +60,7 @@ let endUserHttpOf: (user: EndUserClient) => HttpClient;
 export class EndUserClient {
   readonly #http: HttpClient;
   readonly #files: UserFiles;
+  readonly #variables: UserVariables;
 
   static {
     endUserHttpOf = (user) => user.#http;
@@ -68,9 +70,15 @@ export class EndUserClient {
     return this.#files;
   }
 
+  /** The End User's values of the Organization's End User Variables. */
+  get variables(): UserVariables {
+    return this.#variables;
+  }
+
   constructor(http: HttpClient) {
     this.#http = http;
     this.#files = new UserFiles(http);
+    this.#variables = new UserVariables(http);
   }
 
   /**

@@ -682,7 +682,7 @@
             }
           },
           "400": {
-            "description": "The Session input or required Idempotency-Key is invalid.",
+            "description": "The Session input or required Idempotency-Key is invalid. A refused `tools` lists each broken declaration rule in `details` as `{ path, reason }`, `path` being a JSON Pointer into the body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -722,7 +722,7 @@
             }
           },
           "409": {
-            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), Realtime is disabled (realtime_not_enabled), or combined instructions exceed 16 KiB (agent_instructions_too_large).",
+            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), or Realtime is disabled (realtime_not_enabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1390,7 +1390,7 @@
             }
           },
           "409": {
-            "description": "agent_instructions_too_large, idempotency_key_reused, session_read_only, agent_template_recall_acknowledgment_required, session_switch_in_progress, session_switch_busy, session_switch_unsupported, or resource_conflict when the target Realtime language is no longer offered.",
+            "description": "idempotency_key_reused, session_read_only, agent_template_recall_acknowledgment_required, session_switch_in_progress, session_switch_busy, session_switch_unsupported, or resource_conflict when the target Realtime language is no longer offered.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2308,7 +2308,7 @@
             }
           },
           "400": {
-            "description": "The Client Tool declarations are invalid.",
+            "description": "The Client Tool declarations are invalid. `details` lists each broken declaration rule as `{ path, reason }`, `path` being a JSON Pointer into the body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4590,6 +4590,14 @@
                   "agent_template_archived",
                   "agent_template_conflict",
                   "agent_template_list_changed",
+                  "agent_template_variable_undefined",
+                  "end_user_variable_not_found",
+                  "end_user_variable_name_conflict",
+                  "end_user_variable_default_too_long",
+                  "end_user_variable_values_too_long",
+                  "end_user_variable_templates_too_large",
+                  "end_user_variable_delete_blocked",
+                  "end_user_variable_value_too_long",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",

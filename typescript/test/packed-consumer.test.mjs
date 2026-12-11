@@ -119,6 +119,8 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       Connector, ServeConnectorOptions, ServedConnector, ServedConnectorEnd,
       NotifiedFile, FileNotificationRefusal, SessionDriveFiles, SessionDriveFileReadOptions, SessionDriveFileTicket,
       OperationResultPointer,
+      EndUserVariable, EndUserVariableMaxLength, EndUserVariableValue,
+      CreateEndUserVariableInput, UpdateEndUserVariableInput, EndUserVariableValuesPatch,
     } from "@tidblink/server";
     import {
       TIDB_LINK_API_VERSION,
@@ -229,6 +231,33 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       // @ts-expect-error Connectors are not activated; serving one makes it callable.
       await organization.connectors.activate(served.connectorId, { expectedConnectorVersion: 1 });
       return served.connectorId;
+    }
+    async function endUserVariablesWorkflow(user: EndUserClient): Promise<EndUserVariableValue[]> {
+      const maxLength: EndUserVariableMaxLength = 8192;
+      const input: CreateEndUserVariableInput = { name: "memory", description: "What the child told the lamp", maxLength };
+      const created: EndUserVariable = await organization.endUserVariables.create(input);
+      const listed: EndUserVariable[] = await organization.endUserVariables.list();
+      const read: EndUserVariable = await organization.endUserVariables.get("昵称");
+      const templateName: string | undefined = read.templates[0]?.displayName;
+      const change: UpdateEndUserVariableInput = { name: "nickname" };
+      const renamed: EndUserVariable = await organization.endUserVariables.update(read.name, change, { ifMatch: read.etag });
+      // @ts-expect-error An update needs the variable's ETag.
+      await organization.endUserVariables.update(read.name, change, {});
+      // @ts-expect-error The maximum length is one of the fixed options.
+      await organization.endUserVariables.create({ name: "mood", maxLength: 100 });
+      await organization.endUserVariables.delete(renamed.name, { ifMatch: renamed.etag });
+      const values: EndUserVariableValue[] = await user.variables.list();
+      const memory = values.find((value) => value.name === created.name)!;
+      const current: string | null = memory.value;
+      const written: EndUserVariableValue = await user.variables.set(memory.name, "Likes dinosaurs", { expectedRevision: memory.revision });
+      const unset: EndUserVariableValue = await user.variables.unset("nickname");
+      // @ts-expect-error A revision is a number; the SDK sends it as If-Match.
+      await user.variables.set("nickname", "Ming", { expectedRevision: '"3"' });
+      // @ts-expect-error Values are strings; unset returns a variable to its default.
+      await user.variables.set("nickname", null);
+      const patch: EndUserVariableValuesPatch = { set: { nickname: "Ming" }, unset: ["mood"] };
+      void listed; void templateName; void current; void written; void unset;
+      return user.variables.patch(patch);
     }
     async function connectionWorkflow(session: Session) {
       const tools: ClientToolHandlers = {
@@ -469,6 +498,7 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
     void Agent;
     void removedRuntime;
     void provisionEndUser;
+    void endUserVariablesWorkflow;
     void lifecycleWorkflow;
     void realtimeWorkflow;
     `,

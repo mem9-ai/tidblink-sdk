@@ -279,6 +279,7 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
                 "sessions": [],
                 "templates": [],
                 "models": [],
+                "variables": [],
                 "session": {"sessionId": "session_1"},
                 "hasMore": False,
                 "nextCursor": None,
@@ -303,6 +304,7 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
     await owner.list_agent_templates()
     await owner.list_models()
     await owner.list_realtime_models()
+    await owner.variables.list()
     assert [call.path for call in service.calls] == [
         "/api/v1/org/users/user_1/sessions",
         "/api/v1/org/users/user_1/sessions?limit=2",
@@ -310,6 +312,7 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
         "/api/v1/org/users/user_1/agent-templates",
         "/api/v1/org/users/user_1/agent-models",
         "/api/v1/org/users/user_1/realtime-models",
+        "/api/v1/org/users/user_1/variables",
     ]
     assert all(call.headers["authorization"] == f"Bearer {KEY}" for call in service.calls)
     assert KEY not in repr(owner)
