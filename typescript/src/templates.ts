@@ -26,7 +26,16 @@ export interface TemplateContent {
    */
   realtime: { language: TemplateRealtimeLanguage } | null;
   /** Published Skill versions from `skills` or `templates.catalog()`. */
-  skills?: { skillId: string; version: number }[];
+  skills?: {
+    skillId: string;
+    version: number;
+    /**
+     * `true` makes it a Restricted Skill: a Run uses it only while the Session
+     * owner's Skill Allowlist (`user.skillAllowlist`) holds the Skill. Omitted
+     * or `false` offers it to every End User; reads omit `false`.
+     */
+    restricted?: boolean;
+  }[];
   capabilities?: { sessionRecall?: { enabled?: boolean } };
   /**
    * Organization MCP Servers and Connectors the Template uses, by `serverId`

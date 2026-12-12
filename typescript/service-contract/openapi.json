@@ -3913,6 +3913,229 @@
         ],
         "description": "Authorization: OrganizationApiKey; persisted credentials determine Organization and End User scope."
       }
+    },
+    "/api/v1/org/users/{userId}/skill-allowlist": {
+      "get": {
+        "description": "The Organization Skills this End User may use where a Template marks them Restricted, with when and by which key each was added.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "SkillAllowlistController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "An ordinary End User of the Organization.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillAllowlistResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth_kind_forbidden`: an Organization API Key is required; an End User never reads or writes its own Skill Allowlist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Read an End User’s Skill Allowlist",
+        "tags": [
+          "Skill Allowlists"
+        ]
+      }
+    },
+    "/api/v1/org/users/{userId}/skill-allowlist/{skillId}": {
+      "put": {
+        "description": "The End User’s next Full Agent Run, in every Session including running ones, can use the Skill wherever a Template marks it Restricted; a Template that does not restrict it is unaffected. Adding a Skill already on the Allowlist changes nothing and returns the existing entry.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "SkillAllowlistController_add",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "An ordinary End User of the Organization.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skillId",
+            "required": true,
+            "in": "path",
+            "description": "An Organization Skill id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillAllowlistEntryResponseOpenApiDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth_kind_forbidden`: an Organization API Key is required; an End User never reads or writes its own Skill Allowlist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization; `skill_allowlist_skill_not_found`: no Organization Skill has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`skill_allowlist_skill_not_organization`: the Skill is a Private Skill, not an Organization Skill.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Add a Skill to an End User’s Skill Allowlist",
+        "tags": [
+          "Skill Allowlists"
+        ]
+      },
+      "delete": {
+        "description": "From the End User’s next Full Agent Run, Templates that restrict the Skill no longer offer it, and an active use of it ends. Removing a Skill the Allowlist does not hold changes nothing.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "SkillAllowlistController_remove",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "An ordinary End User of the Organization.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skillId",
+            "required": true,
+            "in": "path",
+            "description": "An Organization Skill id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The Skill is not on the Allowlist."
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`auth_kind_forbidden`: an Organization API Key is required; an End User never reads or writes its own Skill Allowlist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Remove a Skill from an End User’s Skill Allowlist",
+        "tags": [
+          "Skill Allowlists"
+        ]
+      }
     }
   },
   "components": {
@@ -4528,6 +4751,9 @@
                   "realtime_model_unavailable",
                   "realtime_voice_unavailable",
                   "realtime_voice_unsupported",
+                  "realtime_voice_sample_invalid",
+                  "realtime_voice_limit_reached",
+                  "realtime_custom_voices_unavailable",
                   "realtime_not_enabled",
                   "realtime_language_unsupported",
                   "realtime_language_unavailable",
@@ -4598,6 +4824,8 @@
                   "end_user_variable_templates_too_large",
                   "end_user_variable_delete_blocked",
                   "end_user_variable_value_too_long",
+                  "skill_allowlist_skill_not_found",
+                  "skill_allowlist_skill_not_organization",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",
@@ -7036,7 +7264,7 @@
             "nullable": true
           },
           "voices": {
-            "description": "Published Realtime Voices; a Session selects one by id as realtimeVoice.",
+            "description": "Published Realtime Voices and the Organization's custom voices (rv_…); a Session selects one by id as realtimeVoice.",
             "type": "array",
             "items": {
               "type": "object",
@@ -7273,8 +7501,12 @@
                     "output"
                   ]
                 },
+                "customVoices": {
+                  "description": "Whether the model speaks the Organization's custom voices (ADR 0122).",
+                  "type": "boolean"
+                },
                 "voices": {
-                  "description": "Ids of the Realtime Voices this model speaks.",
+                  "description": "Ids of the Realtime Voices this model speaks, including the Organization's custom voices when customVoices.",
                   "type": "array",
                   "items": {
                     "type": "string"
@@ -7289,6 +7521,7 @@
                 "languages",
                 "endpointingModes",
                 "audio",
+                "customVoices",
                 "voices"
               ]
             }
@@ -11093,6 +11326,153 @@
           "sessions",
           "hasMore",
           "nextCursor"
+        ]
+      },
+      "SkillAllowlistEntryResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "name": {
+                "description": "The Skill’s current name.",
+                "type": "string"
+              },
+              "addedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "addedBy": {
+                "description": "Who added the Skill: an Organization API Key, or a Console owner while debugging.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "organization_api_key"
+                        ]
+                      },
+                      "organizationApiKeyId": {
+                        "description": "The Organization API Key that added the Skill.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "organizationApiKeyId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "console"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "skillId",
+              "name",
+              "addedAt",
+              "addedBy"
+            ]
+          }
+        },
+        "required": [
+          "skill"
+        ]
+      },
+      "SkillAllowlistResponseOpenApiDto": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skillId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "description": "The Skill’s current name.",
+                  "type": "string"
+                },
+                "addedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "addedBy": {
+                  "description": "Who added the Skill: an Organization API Key, or a Console owner while debugging.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "organization_api_key"
+                          ]
+                        },
+                        "organizationApiKeyId": {
+                          "description": "The Organization API Key that added the Skill.",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "organizationApiKeyId"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "console"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "skillId",
+                "name",
+                "addedAt",
+                "addedBy"
+              ]
+            }
+          }
+        },
+        "required": [
+          "skills"
         ]
       },
       "SuggestSessionNameOpenApiDto": {

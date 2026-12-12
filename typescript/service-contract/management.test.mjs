@@ -108,3 +108,25 @@ test("Skill uploads take raw ZIP bytes and publish asynchronously", () => {
     ["nextCursor", "skill", "versions"],
   );
 });
+
+test("Template Skill references may mark a Restricted Skill", () => {
+  for (const name of [
+    "OrganizationTemplateCreateDto",
+    "OrganizationTemplateReplaceDto",
+    "OrganizationTemplateResultDto",
+  ]) {
+    const content = schema(name).properties.content;
+    // The mark leaves the content schema version as the SDK declares it.
+    assert.deepEqual(content.properties.schemaVersion.enum, ["agent-template-content@7"], name);
+    const reference = content.properties.skills.items;
+    assert.deepEqual(reference.required, ["skillId", "version"], name);
+    assert.deepEqual(
+      Object.keys(reference.properties).sort(),
+      ["restricted", "skillId", "version"],
+      name,
+    );
+    assert.equal(reference.properties.restricted.type, "boolean", name);
+    assert.match(reference.properties.restricted.description, /Skill Allowlist/, name);
+    assert.match(reference.properties.restricted.description, /`false` is not stored/, name);
+  }
+});

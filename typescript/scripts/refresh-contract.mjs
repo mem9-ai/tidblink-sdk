@@ -69,6 +69,8 @@ const snapshots = {
       `${session}/realtime/connect-tokens`,
       `${user}/billing/usage`,
       `${user}/billing/usage/details`,
+      `${user}/skill-allowlist`,
+      `${user}/skill-allowlist/{skillId}`,
     ],
   },
   "files.json": {

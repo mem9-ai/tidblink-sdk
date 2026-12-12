@@ -1,15 +1,15 @@
 {
-  "tidbLinkRevision": "e473c0ec6781695d0b042d26978e8af0ba0bb09a",
+  "tidbLinkRevision": "d07765e39e1ad5e6c77b70eec477719da0cbdd97",
   "tidbLinkApiVersion": "0.0.1",
-  "sourceOpenApiSha256": "8bfd80351ea646e9a492366ece6df1e915504b8407a3a6f3c37187d196d8345e",
+  "sourceOpenApiSha256": "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8",
   "snapshots": {
-    "openapi.json": "4d60d99fe21a7d6283f14a188ef4fd701a624ec51ec1d406ef7ca6435e3358bd",
-    "files.json": "a87cc6c812853569acaae5fd0bb405c3a346348db86fd96a735bc60dc2b50a71",
-    "management.json": "7c70147eefee040dc44f58ae70efa17b92f1c1edfe659d85016d4e0e9e0da718",
-    "end-user-variables.json": "a1349a5a7182e3e835a58bfce1cc584c3139274574fc13fb4863ce6c27ec8516",
-    "connectors.json": "c2c34299e4fcf74d1499c79e1ea261f8e9905cbe4b24fb130b3906df0f531141",
-    "audio.json": "9763e5dfb1783c85c596646e8c9ef2c706d1a9d2c87cd213c0ad8cfc752d1851",
-    "gated-agents.json": "cff9c4a5e75bbe29f64875bb450459f3e229ef7f719f9e552996999446334848",
-    "backend-connection.json": "c8ddb496b0e2deaae760eafa2f582d5175d015839878ca87634315e81d108625"
+    "openapi.json": "3e5c70079e8ae6ab36976826820c5e3dce992cff9579035acd2c4bbe6dc59447",
+    "files.json": "5caf9e5f9d08ea299bcccd4f4e3f6ddc3a26c79f1952c55ec9291073975a0c75",
+    "management.json": "03ee9a4dcef99f8d0c8fefdf4daafcc0fb45eed13d84b1839ae3b6222fdb32cd",
+    "end-user-variables.json": "ebd99e9a5c7df087785f40db104ddc944f56263a6f02e60f31b4100d15e0afb7",
+    "connectors.json": "221ee106d87615bd530f0fe1d0c5d625656b7fd52e91302b55293337f5567a90",
+    "audio.json": "d23bcf397cf9b5456f93dadedf49306ece8ab4a14de17547e03d8afead370af1",
+    "gated-agents.json": "846b58a51898f3040272ecd4e1e91d55995aeb70f779e55a0f208462ccc09c0a",
+    "backend-connection.json": "633b3469981e63af701316a6e41cc260f9df1040ab7d959c4f34b892e31b6e2c"
   }
 }

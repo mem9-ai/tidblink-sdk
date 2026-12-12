@@ -150,6 +150,28 @@ test("Template inputs are checked before any request", async () => {
   assert.equal(calls.length, 0);
 });
 
+test("a Template marks Restricted Skills and reads omit the unrestricted mark", async () => {
+  const skills = [
+    { skillId: "skill_1", version: 2, restricted: true },
+    { skillId: "skill_2", version: 1, restricted: false },
+  ];
+  // The service stores only `restricted: true`.
+  const stored = [skills[0], { skillId: "skill_2", version: 1 }];
+  const { organization, calls } = client(() =>
+    json({ template: summary, content: { ...content, skills: stored } }),
+  );
+  const replaced = await organization.templates.replace(
+    "tmpl_1",
+    { displayName: "Assistant", content: { ...content, skills } },
+    { ifMatch: summary.etag, idempotencyKey: "replace-1" },
+  );
+  assert.deepEqual(
+    JSON.parse(new TextDecoder().decode(calls[0].body)).content.skills,
+    skills,
+  );
+  assert.deepEqual(replaced.content.skills, stored);
+});
+
 test("an unusable Template receipt is an uncertain outcome", async () => {
   const { organization } = client(() => json({ template: null }, 201));
   await assert.rejects(

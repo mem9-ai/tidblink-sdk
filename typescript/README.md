@@ -7,14 +7,15 @@ stay on your backend; do not ship it to browsers or devices.
 ## Supported scope
 
 This package supports Organization information, End User provisioning,
-Template and Skill management, End User Variables, serving Connectors and reading them,
+Template and Skill management, End User Variables, Restricted Skills and End User
+Skill Allowlists, serving Connectors and reading them,
 Template/model discovery, Session management and Template switches,
 text submission, steering, cancellation, checkpoint retry, original-result waiting,
 continuous progress, Client Tools, Session connections over Backend Connections,
 File Notifications and reads of files in a Session's Drive,
 conversation history, file attachments,
 Realtime Model/Connection preparation, prerecorded audio and User usage reads for [service revision
-e473c0ec](https://github.com/mem9-ai/agent-stack/commit/e473c0ec6781695d0b042d26978e8af0ba0bb09a).
+d07765e3](https://github.com/mem9-ai/agent-stack/commit/d07765e39e1ad5e6c77b70eec477719da0cbdd97).
 
 Text commands return durable receipts independently of execution. Waiting reads the
 original command's outcome. A Session is created directly from an explicit
@@ -181,6 +182,49 @@ Each upload creates a new Skill, and an upload is visible only to the Organizati
 API Key that created it. Publish before `expiresAt`, or cancel an unpublished
 upload with `cancelUpload`. `skills.list()` and `skills.get(skillId)` read
 published Skills and their versions.
+
+### Restricted Skills and Skill Allowlists
+
+A Template offers its Skills to every End User unless it marks one
+`restricted: true`. A Run uses a Restricted Skill only while the Session
+owner's Skill Allowlist holds it, so one Template serves End Users with
+different entitlements, such as a purchased Skill:
+
+```js
+const content = {
+  identity: { agentName: "Ava" },
+  sandbox: { profileId: catalog.sandboxes[0].id },
+  realtime: { language: "en-US" },
+  skills: [
+    { skillId: basicSkillId, version: 3 },
+    { skillId: premiumSkillId, version: 1, restricted: true },
+  ],
+};
+
+// After the End User buys the premium Skill:
+const user = organization.user(userId);
+await user.skillAllowlist.add(premiumSkillId);
+const allowed = await user.skillAllowlist.list();
+// [{ skillId, name, addedAt, addedBy: { kind: "organization_api_key", organizationApiKeyId } }]
+// After a refund:
+await user.skillAllowlist.remove(premiumSkillId);
+```
+
+The mark is Template content: like any Template change, it reaches new
+Sessions and Template switches, not existing Sessions. Reads omit
+`restricted: false`, which the service does not store. An Allowlist change
+applies from the End User's next Full Agent Run in every Session, including
+running ones. Only Skills are restricted: a Connector a Restricted Skill uses
+stays callable from every End User's Sessions, so check the End User of each
+call.
+
+Adding a Skill already on the Allowlist returns its existing entry, and
+removing one it does not hold changes nothing, so both are retried
+automatically and are safe to repeat, also after an `OutcomeUnknownError`.
+Only Organization Skills can be allowed: an unknown Skill is refused with
+`skill_allowlist_skill_not_found` (404) and a Private Skill with
+`skill_allowlist_skill_not_organization` (409, a `ConflictError`). `addedBy`
+is `{ kind: "console" }` for an entry a Console owner added while debugging.
 
 ## End User Variables
 
@@ -504,7 +548,7 @@ The Handoff Turn summarizes the Session so far for the target Template. History
 reads return it as a Turn with `kind: "template_handoff"`, no `userMessage` and
 an empty `userMessages`; when it succeeds, its assistant Message is the summary.
 The service's
-[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/e473c0ec6781695d0b042d26978e8af0ba0bb09a/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
+[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/d07765e39e1ad5e6c77b70eec477719da0cbdd97/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
 describes what the Session keeps across a switch (models, Billing Tag, Client
 Tools and creation options) and that cancelling the Handoff Turn fails the
 switch.
@@ -1339,8 +1383,8 @@ Organization, text/progress/history and Session lifecycle methods accept
 its File Notification. The service's response request identity takes precedence
 over the one sent.
 
-Safe reads, keyed Session creation and Template switches use bounded retries
-with the same request identity and key. User creation,
+Safe reads, keyed Session creation, Template switches and Skill Allowlist
+changes use bounded retries with the same request identity and key. User creation,
 Session updates, deletion, End User Variable writes and Realtime mutations are never
 automatically replayed. Disconnects, unusable success responses, HTTP 408 and
 server failures during these mutations raise `OutcomeUnknownError`. For an HTTP failure, its
@@ -1349,6 +1393,8 @@ after dispatch it does not establish whether a mutation happened. Redirects are
 refused.
 
 After uncertain End User creation, repeat it with the same `externalId`.
+After an uncertain Skill Allowlist change, repeat it: adding and removing are
+idempotent.
 
 After uncertain Session creation or Template switch, repeat the original input
 with the same key. After an uncertain name, tag or model update, read the
@@ -1497,7 +1543,7 @@ packed artifact in a clean ESM TypeScript consumer. To verify the packed SDK and
 its examples against the real service, use the service's Node.js 26 runtime, install its
 pinned dependencies, generate Prisma, build its Hardware contract and prepare its
 current schema in a **dedicated test database**. See the selected service's
-[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/e473c0ec6781695d0b042d26978e8af0ba0bb09a/docs/prisma-first-tidb-validation-and-rollout.md).
+[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/d07765e39e1ad5e6c77b70eec477719da0cbdd97/docs/prisma-first-tidb-validation-and-rollout.md).
 
 ```sh
 AGENT_SERVICE_ROOT=/path/to/agent-stack \
@@ -1572,7 +1618,7 @@ They cover recorded input, malformed/unsupported recordings, supplier refusals,
 model failure, active-response interruption and the installed audio example.
 The public Session projection exposes the frozen Template digest but hides the
 stored creation options. Those snapshots and active-Turn model freezing also rely
-on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/e473c0ec6781695d0b042d26978e8af0ba0bb09a/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
+on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/d07765e39e1ad5e6c77b70eec477719da0cbdd97/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
 prove those hidden values.
 Usage cases seed controlled facts and verify both public projections, exact filters,
 paging and authority without executing messages to manufacture billing data.

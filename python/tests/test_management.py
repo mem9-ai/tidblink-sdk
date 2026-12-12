@@ -132,6 +132,28 @@ async def test_template_inputs_are_checked_before_any_request() -> None:
     assert service.calls == []
 
 
+async def test_a_template_marks_restricted_skills_and_reads_omit_the_unrestricted_mark() -> None:
+    skills = [
+        {"skillId": "skill_1", "version": 2, "restricted": True},
+        {"skillId": "skill_2", "version": 1, "restricted": False},
+    ]
+    # The service stores only ``restricted: true``.
+    stored = [skills[0], {"skillId": "skill_2", "version": 1}]
+    organization, service = serve(
+        lambda request, service: json_response({"template": summary, "content": {**content, "skills": stored}})
+    )
+    async with organization:
+        replaced = await organization.templates.replace(
+            "tmpl_1",
+            display_name="Assistant",
+            content={**content, "skills": skills},
+            if_match=summary["etag"],
+            idempotency_key="replace-1",
+        )
+    assert service.calls[0].json()["content"]["skills"] == skills
+    assert replaced["content"]["skills"] == stored
+
+
 async def test_an_unusable_template_receipt_is_an_uncertain_outcome() -> None:
     organization, _ = serve(lambda request, service: json_response({"template": None}, 201))
     async with organization:

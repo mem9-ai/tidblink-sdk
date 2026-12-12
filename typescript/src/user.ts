@@ -9,6 +9,7 @@ import {
   type ListOptions,
 } from "./http.js";
 import type { RequestOptions } from "./organization.js";
+import { SkillAllowlist } from "./skill-allowlist.js";
 import {
   createSession,
   type CreateSessionOptions,
@@ -61,6 +62,7 @@ export class EndUserClient {
   readonly #http: HttpClient;
   readonly #files: UserFiles;
   readonly #variables: UserVariables;
+  readonly #skillAllowlist: SkillAllowlist;
 
   static {
     endUserHttpOf = (user) => user.#http;
@@ -75,10 +77,16 @@ export class EndUserClient {
     return this.#variables;
   }
 
+  /** The Organization Skills this End User may use where a Template restricts them. */
+  get skillAllowlist(): SkillAllowlist {
+    return this.#skillAllowlist;
+  }
+
   constructor(http: HttpClient) {
     this.#http = http;
     this.#files = new UserFiles(http);
     this.#variables = new UserVariables(http);
+    this.#skillAllowlist = new SkillAllowlist(http);
   }
 
   /**

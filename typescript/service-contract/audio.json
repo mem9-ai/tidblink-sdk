@@ -1,6 +1,6 @@
 {
-  "revision": "e473c0ec6781695d0b042d26978e8af0ba0bb09a",
-  "sourceOpenApiSha256": "8bfd80351ea646e9a492366ece6df1e915504b8407a3a6f3c37187d196d8345e",
+  "revision": "d07765e39e1ad5e6c77b70eec477719da0cbdd97",
+  "sourceOpenApiSha256": "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8",
   "paths": {
     "/api/v1/org/users/{userId}/sessions/{id}/turns/audio": {
       "post": {
@@ -408,6 +408,9 @@
                   "realtime_model_unavailable",
                   "realtime_voice_unavailable",
                   "realtime_voice_unsupported",
+                  "realtime_voice_sample_invalid",
+                  "realtime_voice_limit_reached",
+                  "realtime_custom_voices_unavailable",
                   "realtime_not_enabled",
                   "realtime_language_unsupported",
                   "realtime_language_unavailable",
@@ -478,6 +481,8 @@
                   "end_user_variable_templates_too_large",
                   "end_user_variable_delete_blocked",
                   "end_user_variable_value_too_long",
+                  "skill_allowlist_skill_not_found",
+                  "skill_allowlist_skill_not_organization",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",

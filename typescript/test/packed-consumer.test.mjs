@@ -115,6 +115,7 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       ClientToolDeclaration, ClientToolSet, ReplaceClientToolsOptions,
       ConnectOptions, ClientToolHandlers, SendOptions, SessionConnectionEnd, SessionConnection,
       Template, TemplateContent, TemplateCatalog, TemplatePage, SkillUpload, SkillDetail,
+      SkillAllowlist, SkillAllowlistEntry, SkillAllowlistAddedBy,
       KnownSessionEvent,
       Connector, ServeConnectorOptions, ServedConnector, ServedConnectorEnd,
       NotifiedFile, FileNotificationRefusal, SessionDriveFiles, SessionDriveFileReadOptions, SessionDriveFileTicket,
@@ -197,7 +198,12 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       const upload: SkillUpload = await organization.skills.upload({ bytes: zipBytes, idempotencyKey: "skill-1" });
       const done: SkillUpload = await organization.skills.waitForUpload(upload.uploadId, { until: ["done"] });
       const detail: SkillDetail = await organization.skills.get(done.skillId);
-      void page; void detail;
+      const restricted: TemplateContent = {
+        ...content,
+        skills: [{ skillId: done.skillId, version: done.version!, restricted: true }],
+      };
+      const marked: boolean | undefined = restricted.skills?.[0]?.restricted;
+      void page; void detail; void marked;
       return organization.templates.archive(created.template.id, { ifMatch: created.template.etag, idempotencyKey: "archive-1" });
     }
     async function connectorWorkflow(handlers: ClientToolHandlers): Promise<string> {
@@ -342,6 +348,20 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       session.audio({...input,clientEventId:"text-only"});
       return session.audio(input);
     }
+    async function skillAllowlistWorkflow(user: EndUserClient): Promise<SkillAllowlistEntry[]> {
+      const allowlist: SkillAllowlist = user.skillAllowlist;
+      const added: SkillAllowlistEntry = await allowlist.add("skill_1", { requestId: "allow-1" });
+      const addedBy: SkillAllowlistAddedBy = added.addedBy;
+      if (addedBy.kind === "organization_api_key") { const keyId: string = addedBy.organizationApiKeyId; void keyId; }
+      const removed: void = await allowlist.remove("skill_1", { signal: AbortSignal.timeout(1000) });
+      // @ts-expect-error The Allowlist names one Skill per change.
+      await allowlist.add(["skill_1"]);
+      // @ts-expect-error Allowlist changes are idempotent and take no key.
+      await allowlist.add("skill_1", { idempotencyKey: "allow-1" });
+      void removed;
+      return allowlist.list();
+    }
+    void skillAllowlistWorkflow;
     async function fileWorkflow(user: EndUserClient): Promise<UserFile> {
       const capabilities: FileUploadCapabilities = await user.files.capabilities();
       const intent: FileUpload = await user.files.createUpload({originalName:"empty", byteSize:0, sha256:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", contentType:null,idempotencyKey:"empty-file"});
