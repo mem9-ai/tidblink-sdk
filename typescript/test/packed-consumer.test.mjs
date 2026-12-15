@@ -116,6 +116,9 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       ConnectOptions, ClientToolHandlers, SendOptions, SessionConnectionEnd, SessionConnection,
       Template, TemplateContent, TemplateCatalog, TemplatePage, SkillUpload, SkillDetail,
       SkillAllowlist, SkillAllowlistEntry, SkillAllowlistAddedBy,
+      McpServerRegistrations, UserMcpAuthorizations, McpServerRegistration, McpAuthorizationMode,
+      OrganizationMcpAuthorization, EndUserMcpAuthorization, McpCatalog, McpOAuthStart, McpOAuthReturn,
+      McpAuthorizationRequirements, McpAuthorizationRequiredDetails, OrganizationMcpCredential,
       KnownSessionEvent,
       Connector, ServeConnectorOptions, ServedConnector, ServedConnectorEnd,
       NotifiedFile, FileNotificationRefusal, SessionDriveFiles, SessionDriveFileReadOptions, SessionDriveFileTicket,
@@ -137,6 +140,7 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       asKnownSessionEvent,
       ConflictError,
       DriveFileVersionConflictError,
+      readMcpOAuthReturn,
     } from "@tidblink/server";
     // @ts-expect-error HTTP callback Connectors were retired; serve Connectors over Backend Connections.
     import { ConnectorKeySet, verifyConnectorCallback, readConnectorCallContext } from "@tidblink/server";
@@ -362,6 +366,51 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       return allowlist.list();
     }
     void skillAllowlistWorkflow;
+    async function mcpWorkflow(user: EndUserClient, returnPage: URL): Promise<EndUserMcpAuthorization | null> {
+      const servers: McpServerRegistrations = organization.mcpServers;
+      const mode: McpAuthorizationMode = "end_user_oauth";
+      const created: McpServerRegistration = await servers.create({ displayName: "Orders", endpointUrl: "https://tools.example.com/mcp", authorizationMode: mode });
+      const renamed: McpServerRegistration = await servers.update(created.serverId, { oauthClient: null }, { expectedServerVersion: created.serverVersion });
+      await servers.disable(renamed.serverId, { expectedServerVersion: renamed.serverVersion });
+      await servers.enable(renamed.serverId);
+      const credential: OrganizationMcpCredential = { clientId: "client_1", clientSecret: "secret_1" };
+      const shared: OrganizationMcpAuthorization = await servers.setAuthorization(created.serverId, credential);
+      const tools: string[] | undefined = shared.catalog?.toolNames;
+      const urls: string[] = await servers.setOAuthReturnUrls([returnPage.origin + returnPage.pathname]);
+      // @ts-expect-error A credential is a token or client credentials, not both.
+      await servers.setAuthorization(created.serverId, { token: "t", clientId: "c", clientSecret: "s" });
+      // @ts-expect-error An update applies at the serverVersion read.
+      await servers.update(created.serverId, { displayName: "Desk" });
+      // @ts-expect-error These routes have no command replay.
+      await servers.create({ displayName: "Orders", endpointUrl: "https://tools.example.com/mcp", authorizationMode: mode }, { idempotencyKey: "k" });
+      // @ts-expect-error Registrations belong to the Organization; there is no personal scope.
+      await servers.create({ displayName: "Orders", endpointUrl: "https://tools.example.com/mcp", authorizationMode: "personal_static_token" });
+      const authorizations: UserMcpAuthorizations = user.mcpAuthorizations;
+      const needs: McpAuthorizationRequirements = await authorizations.requirementsForTemplate("template_1");
+      const sessionNeeds: McpAuthorizationRequirements = await authorizations.requirementsForSession("session_1");
+      const start: McpOAuthStart = await authorizations.startOAuth(created.serverId, { returnUrl: returnPage.toString() });
+      const tokenSet: EndUserMcpAuthorization = await authorizations.setToken(created.serverId, "token");
+      const owner: "end_user" = tokenSet.owner.kind;
+      void renamed; void tools; void urls; void needs.registrations[0]?.satisfiedBy; void sessionNeeds.ready; void start.authorizationUrl; void owner;
+      const returned: McpOAuthReturn | null = readMcpOAuthReturn(returnPage);
+      if (returned?.status === "failed") { const reason: string = returned.reason; void reason; return null; }
+      if (!returned) return null;
+      // @ts-expect-error A pending return carries a confirmation, not a reason.
+      void returned.reason;
+      try {
+        return await authorizations.confirmOAuth(returned.serverId, { confirmation: returned.confirmation });
+      } catch (error) {
+        if (error instanceof ConflictError && error.code === "mcp_authorization_required") {
+          const details = error.details as McpAuthorizationRequiredDetails;
+          void details.registrations[0]?.reason;
+        }
+        throw error;
+      } finally {
+        await authorizations.revoke(created.serverId);
+        await servers.delete(created.serverId);
+      }
+    }
+    void mcpWorkflow;
     async function fileWorkflow(user: EndUserClient): Promise<UserFile> {
       const capabilities: FileUploadCapabilities = await user.files.capabilities();
       const intent: FileUpload = await user.files.createUpload({originalName:"empty", byteSize:0, sha256:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", contentType:null,idempotencyKey:"empty-file"});

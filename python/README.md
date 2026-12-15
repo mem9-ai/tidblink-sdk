@@ -19,7 +19,9 @@ Python.
 
 Organization information, End User provisioning, Template and Skill
 management, End User Variables, Restricted Skills and End User
-Skill Allowlists, serving Connectors and reading them, Template/model discovery, Session
+Skill Allowlists, serving Connectors and reading them, MCP Server Registrations
+and the Organization's and End Users' MCP Authorizations, including OAuth,
+Template/model discovery, Session
 management and Template switches, text submission, steering, cancellation,
 checkpoint retry, original-result waiting, Client Tools, Session connections
 over Backend Connections with progress and events, File Notifications and
@@ -409,6 +411,72 @@ end = await orders.closed  # ServedConnectorEnd(reason="closed")
 
 [`examples/serve_connector.py`](examples/serve_connector.py) serves an `orders`
 Connector from your own order data.
+
+## MCP servers
+
+`organization.mcp_servers` manages the Organization's
+[MCP Server Registrations](../typescript/README.md#mcp-servers) and its own MCP
+Authorization of each; `organization.user(user_id).mcp_authorizations` manages
+one End User's. Records are dictionaries with the service's field names;
+credentials are write-only.
+
+```python
+servers = organization.mcp_servers
+orders = await servers.create(
+    display_name="Orders",
+    endpoint_url="https://tools.example.com/mcp",
+    authorization_mode="end_user_oauth",
+    oauth_client={"clientId": client_id, "clientSecret": client_secret},  # optional
+)
+# Reference it from a Template: content["tools"] = {"mcp": [{"serverId": orders["serverId"]}]}
+renamed = await servers.update(
+    orders["serverId"], display_name="Order desk", expected_server_version=orders["serverVersion"]
+)
+await servers.disable(orders["serverId"])  # enable() restores it; both take expected_server_version
+# In mode organization_static_token, or organization_client_credentials:
+await servers.set_authorization(server_id, token=organization_token)
+await servers.set_authorization(server_id, client_id=client_id, client_secret=client_secret)
+
+user = organization.user(user_id).mcp_authorizations
+await user.set_token(server_id, end_user_token)  # in mode end_user_static_token
+needs = await user.requirements_for_template(template_id)  # or requirements_for_session(session_id)
+# {"ready": False, "registrations": [{"serverId", "owner", "authorizationStatus", "satisfiedBy", ...}]}
+```
+
+[End User OAuth](../typescript/README.md#end-user-oauth) allowlists your return
+pages once, starts the authorization for the End User, and confirms the value
+the browser returns with for the End User signed in to your application, never
+one taken from the URL. `read_mcp_oauth_return` reads the return URL, a request
+target, a query string or a mapping such as a framework's parsed query:
+
+```python
+from tidblink_server import read_mcp_oauth_return
+
+await servers.set_oauth_return_urls(["https://app.example.com/integrations/mcp/return"])
+start = await user.start_oauth(
+    orders["serverId"], return_url="https://app.example.com/integrations/mcp/return?state=abc"
+)  # show the End User start["authorizationUrl"]
+
+# In the return page's handler:
+returned = read_mcp_oauth_return(str(request.url))
+if returned is not None and returned["status"] == "pending_confirmation":
+    authorization = await organization.user(signed_in_user_id).mcp_authorizations.confirm_oauth(
+        returned["serverId"], confirmation=returned["confirmation"]
+    )
+```
+
+The other methods are `list`, `get`, `delete(server_id)`,
+`refresh_catalog(server_id)`, `revoke_authorization(server_id)`,
+`start_oauth`/`confirm_oauth` for mode `organization_oauth` and
+`get_oauth_return_urls()` on `mcp_servers`, and `revoke(server_id)` and
+`refresh_catalog(server_id)` on `mcp_authorizations`. Refusals such as
+`mcp_authorization_mode_mismatch`, `mcp_credential_rejected`,
+`mcp_oauth_confirmation_invalid` and `validation_error` with
+`details["reason"] == "return_url_not_allowed"` raise `TiDBLinkApiError`, a
+`ConflictError` for 409, with the service's `code` and `details`; a message
+that would start a Turn without a usable authorization raises `ConflictError`
+with code `mcp_authorization_required` and `details["registrations"]`. Retries
+and recovery follow the TypeScript SDK.
 
 ## Gated features
 

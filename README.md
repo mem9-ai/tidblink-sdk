@@ -20,7 +20,8 @@ in development and not yet published to PyPI.
 
 The SDK is pre-1.0 while the TiDB Link HTTP API remains pre-1.0. Each SDK
 release declares its exact service baseline and supported scope. The SDKs
-cover End User provisioning, End User Variables, Template and Skill management, Connectors, Session
+cover End User provisioning, End User Variables, Template and Skill management, Connectors,
+MCP Server Registrations and the Organization's and End Users' MCP Authorizations, Session
 management, text commands with recoverable final results and continuous
 progress, Client Tools and Session connections, File Notifications and reads
 of files in a Session's Drive, explicit cancellation and checkpoint retry,

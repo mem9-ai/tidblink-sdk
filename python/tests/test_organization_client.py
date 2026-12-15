@@ -283,6 +283,9 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
                 "session": {"sessionId": "session_1"},
                 "skills": [],
                 "skill": {"skillId": "skill_1"},
+                "authorization": {"state": "usable"},
+                "ready": True,
+                "registrations": [],
                 "hasMore": False,
                 "nextCursor": None,
             },
@@ -310,6 +313,9 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
     await owner.skill_allowlist.list()
     await owner.skill_allowlist.add("skill_1")
     await owner.skill_allowlist.remove("skill_1")
+    await owner.mcp_authorizations.set_token("mcp_1", "token-1")
+    await owner.mcp_authorizations.requirements_for_template("template_1")
+    await owner.mcp_authorizations.requirements_for_session("session_1")
     assert [call.path for call in service.calls] == [
         "/api/v1/org/users/user_1/sessions",
         "/api/v1/org/users/user_1/sessions?limit=2",
@@ -321,6 +327,9 @@ async def test_organization_authority_selects_an_explicit_owner_across_resource_
         "/api/v1/org/users/user_1/skill-allowlist",
         "/api/v1/org/users/user_1/skill-allowlist/skill_1",
         "/api/v1/org/users/user_1/skill-allowlist/skill_1",
+        "/api/v1/org/users/user_1/mcp/servers/mcp_1/authorization",
+        "/api/v1/org/users/user_1/agent-templates/template_1/mcp-authorization-requirements",
+        "/api/v1/org/users/user_1/sessions/session_1/mcp-authorization-requirements",
     ]
     assert all(call.headers["authorization"] == f"Bearer {KEY}" for call in service.calls)
     assert KEY not in repr(owner)

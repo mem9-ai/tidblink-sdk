@@ -8,7 +8,8 @@ stay on your backend; do not ship it to browsers or devices.
 
 This package supports Organization information, End User provisioning,
 Template and Skill management, End User Variables, Restricted Skills and End User
-Skill Allowlists, serving Connectors and reading them,
+Skill Allowlists, serving Connectors and reading them, MCP Server Registrations
+and the Organization's and End Users' MCP Authorizations, including OAuth,
 Template/model discovery, Session management and Template switches,
 text submission, steering, cancellation, checkpoint retry, original-result waiting,
 continuous progress, Client Tools, Session connections over Backend Connections,
@@ -89,10 +90,11 @@ node node_modules/@tidblink/server/examples/create-session.mjs
 ```
 
 `organization.user(userId)` returns an `EndUserClient` with that User's
-Session, file, variable and catalog methods. Selecting a User sends no request.
+Session, file, variable, MCP Authorization and catalog methods. Selecting a
+User sends no request.
 Usage reads stay on `organization.getUserUsage(userId, options)` and
 `getUserUsageDetails`.
-Private MCP registration, general Drive entry management, Template switching,
+General Drive entry management, Template switching,
 Schedulers and native Hardware APIs are not wrapped by this SDK. Use the
 pinned public HTTP contract for those existing service capabilities. Building ToD,
 a device gateway or management integration remains outside this package.
@@ -376,6 +378,217 @@ await orders.close(); // stop serving, for example on shutdown
 
 The packaged `serve-connector.mjs` example serves an `orders` Connector from
 your own order data.
+
+## MCP servers
+
+An MCP Server Registration is the Organization's record of a Remote MCP
+Server: its HTTPS endpoint and its MCP Authorization Mode, which says how Agent
+Service authenticates there and whose MCP Authorization it uses. Templates
+reference a registration as they reference a Connector, in
+`content.tools.mcp`, optionally limited to some `toolNames`. Registrations
+belong to the Organization; there are no personal registrations.
+`organization.mcpServers` manages registrations and the Organization's
+authorizations, and `organization.user(userId).mcpAuthorizations` each End
+User's own.
+
+| `authorizationMode` | Whose authorization | Usable once |
+|---|---|---|
+| `none` | None is sent | Created |
+| `organization_static_token` | The Organization's | `setAuthorization(serverId, { token })` |
+| `organization_client_credentials` | The Organization's | `setAuthorization(serverId, { clientId, clientSecret })` |
+| `organization_oauth` | The Organization's, one shared account | `startOAuth` and `confirmOAuth` |
+| `end_user_static_token` | Each End User's | `user.mcpAuthorizations.setToken(serverId, token)` |
+| `end_user_oauth` | Each End User's own account | `user.mcpAuthorizations.startOAuth` and `confirmOAuth` |
+
+```js
+const servers = organization.mcpServers;
+const orders = await servers.create({
+  displayName: "Orders", // unique in the Organization
+  endpointUrl: "https://tools.example.com/mcp",
+  authorizationMode: "end_user_oauth",
+  // Optional in the OAuth modes: your own client, whose name consent pages show.
+  oauthClient: { clientId, clientSecret },
+});
+// Reference it from a Template: content.tools.mcp = [{ serverId: orders.serverId }]
+const renamed = await servers.update(
+  orders.serverId,
+  { displayName: "Order desk" },
+  { expectedServerVersion: orders.serverVersion },
+);
+await servers.disable(orders.serverId); // an emergency stop; enable() restores it
+```
+
+- **Reads.** `list()` and `get(serverId)` return `McpServerRegistration`
+  records. Their `authorization` is the Organization's (`state`,
+  `invalidReason`, `requiredScope`, `hasCredential`, `clientId`, `catalog` and
+  `catalogFailure`); it is null until set, and always in the End User modes.
+  Tokens, client secrets and OAuth tokens are write-only.
+- **Changes.** `update(serverId, input, { expectedServerVersion })` applies
+  only at the `serverVersion` you read, and `enable` and `disable` accept it
+  too; a changed registration is refused with `mcp_server_version_conflict`.
+  Changing the endpoint, the mode or the OAuth client's `clientId` invalidates
+  every MCP Authorization of the registration; changing the display name does
+  not, and `oauthClient: null` removes the client. `delete(serverId)` is
+  refused with `mcp_server_delete_blocked` while an unarchived Template
+  references the registration, naming them in `details.templates`.
+- **The Organization's credential.** `setAuthorization` discovers the catalog
+  with the token or client credentials before it saves them: one the server
+  refuses is refused with `mcp_credential_rejected`, and the credential in use
+  stays. `revokeAuthorization` revokes it, and `refreshCatalog` discovers the
+  catalog again. A mode that takes no such credential refuses these with
+  `mcp_authorization_mode_mismatch`.
+
+### End User static tokens
+
+When your Application Server already holds an End User's token for the
+service, hand it over for that End User:
+
+```js
+const user = organization.user(userId);
+const authorization = await user.mcpAuthorizations.setToken(orders.serverId, endUserToken);
+// { owner: { kind: "end_user" }, state: "usable", catalog, catalogFailure, ... }
+await user.mcpAuthorizations.revoke(orders.serverId);
+```
+
+Setting the token discovers that End User's catalog with it, so their Sessions
+see the tools their token can use. When discovery fails, the authorization is
+usable without a catalog and `catalogFailure` says why; their Turns are refused
+with reason `catalog_unavailable` until `refreshCatalog(serverId)` succeeds.
+`revoke` affects only that End User and also succeeds when there is nothing to
+revoke.
+
+### End User OAuth
+
+In mode `end_user_oauth` each End User signs in to the service on its own
+consent page; Agent Service is the OAuth client and keeps the tokens, and your
+Application Server starts the authorization and confirms who came back. The
+deployment must set `PUBLIC_API_URL`.
+
+1. Once, allowlist the pages browsers may return to: up to 20 absolute
+   `https` URLs (`http` only on `localhost`, `127.0.0.1` or `[::1]`) without
+   credentials, query or fragment.
+
+   ```js
+   await organization.mcpServers.setOAuthReturnUrls([
+     "https://app.example.com/integrations/mcp/return",
+   ]);
+   ```
+
+2. Start the End User's authorization with a return URL whose origin and path
+   match an entry; its query is yours and kept. Show the End User
+   `authorizationUrl`, which works until `expiresAt`, ten minutes ahead.
+
+   ```js
+   const { authorizationUrl } = await organization
+     .user(userId)
+     .mcpAuthorizations.startOAuth(orders.serverId, {
+       returnUrl: "https://app.example.com/integrations/mcp/return?state=<your-state>",
+     });
+   ```
+
+3. After consent the browser comes back to your return URL with
+   `mcpOAuth=pending_confirmation`, `serverId` and a one-time `confirmation`,
+   or with `mcpOAuth=failed`, `serverId` and a `reason` when the End User
+   declined or the exchange failed. `readMcpOAuthReturn` reads it, from the
+   URL, `request.url`, `URLSearchParams` or a parsed query, and returns null
+   for anything else.
+4. Confirm the value for the End User signed in to your application:
+
+   ```js
+   import { readMcpOAuthReturn } from "@tidblink/server";
+
+   const returned = readMcpOAuthReturn(request.url);
+   if (returned?.status === "pending_confirmation") {
+     // The End User of your own sign-in, never a user ID taken from the URL.
+     const authorization = await organization
+       .user(signedInUser.tidbLinkUserId)
+       .mcpAuthorizations.confirmOAuth(returned.serverId, {
+         confirmation: returned.confirmation,
+       });
+   } else if (returned?.status === "failed") {
+     showRetry(returned.reason); // for example access_denied
+   }
+   ```
+
+Confirmation is required because Agent Service cannot tell whose browser
+consented: a forwarded link would otherwise bind someone else's account to your
+End User. A value is accepted only for the End User and registration it was
+issued for, works once, accepted or not, and lapses ten minutes after the
+callback. Otherwise it is refused with `mcp_oauth_confirmation_invalid`, also
+after the registration's endpoint, mode or OAuth client changed; start again.
+Nothing is usable before confirmation, and a confirmation replaces any token
+the End User held.
+
+A start is refused with `validation_error` and `details.reason`
+`return_url_not_allowed` for a return URL outside the allowlist, with
+`mcp_oauth_unavailable` (`details.reason` `callback_unconfigured` or
+`client_registration_unsupported`, 409; `authorization_server_unavailable`,
+`authorization_server_unsupported` or `client_registration_failed`, 502) when
+no authorization can be prepared, and with `mcp_authorization_mode_mismatch`
+in another mode. In mode `organization_oauth`, `organization.mcpServers`
+offers the same `startOAuth(serverId, { returnUrl })` and
+`confirmOAuth(serverId, { confirmation })` for the Organization's shared
+account: confirm once you have verified that the person who consented may
+authorize it. A value issued for the Organization is refused for an End User,
+and the reverse.
+
+### MCP authorization requirements
+
+Before an End User's first Turn, read what each registration a Template or a
+Session references needs from them. The read uses the same local state as
+Turn admission and contacts no server:
+
+```js
+const needs = await user.mcpAuthorizations.requirementsForTemplate(templateId);
+// or user.mcpAuthorizations.requirementsForSession(sessionId)
+for (const registration of needs.registrations)
+  if (registration.satisfiedBy === "end_user")
+    askToConnect(registration.serverId, registration.authorizationMode);
+```
+
+`ready` is true exactly when admission would refuse no new Turn for MCP. Each
+entry gives the `registrationStatus` (`enabled`, `disabled` or `unavailable`
+for a deleted one), the `authorizationMode`, whose authorization it uses
+(`owner`), its `authorizationStatus` (`usable`, `missing`, `invalid`,
+`revoked`, `insufficient_scope` or `catalog_unavailable`) and `satisfiedBy`:
+`end_user` when the End User's own token, OAuth authorization or catalog
+refresh makes it ready, `organization` when it needs Organization authority,
+and null once ready. The Template form reads the Template's current content;
+the Session form reads the references the Session fixed.
+
+A message that would start a Turn while an authorization it needs is not
+usable is refused with `mcp_authorization_required` (409, a `ConflictError`),
+whose `details.registrations` (`McpAuthorizationRequiredDetails`) lists each
+`{ serverId, owner, reason }`. Nothing is saved: send the same `clientEventId`
+again once it is usable. On a Session connection, `conn.send()` rejects with a
+`BackendRequestError` whose `reason` is `mcp_authorization_required` and whose
+`details` are the same. An authorization that stops working during a Turn, for
+example revoked or refused by the server, fails the Turn: `waitForResult`
+throws `TurnFailedError`, and the Turn's `failure` from `session.getTurn`
+carries the code and the same `details.registrations`. A disabled or deleted
+registration refuses the Turn with `session_execution_dependency_unavailable`.
+
+Refusals keep the service's `code` and `details`; 409 is `ConflictError`:
+
+| Code | Status | When | `details` |
+|---|---|---|---|
+| `resource_not_found` | 404 | An unknown registration, also another Organization's, or a `userId` that is not an End User of the Organization | |
+| `mcp_server_name_conflict` | 409 | Another registration has the display name | |
+| `mcp_server_version_conflict` | 409 | The registration changed since `expectedServerVersion` | |
+| `mcp_server_delete_blocked` | 409 | Unarchived Templates reference the registration | `{ templates: [{ templateId, templateName }] }` |
+| `mcp_authorization_mode_mismatch` | 409 | The registration's mode does not take this credential or flow | |
+| `mcp_credential_rejected` | 400 | The server or its authorization server refused the Organization's credential | `{ reason, requiredScope? }` |
+| `mcp_catalog_discovery_failed` | 502 | A catalog refresh failed; the catalog read before is kept | `{ reason }` |
+| `validation_error` | 400 | A return URL outside the allowlist, or an invalid allowlist entry | `{ reason: "return_url_not_allowed" }` |
+| `validation_error` | 409 | A catalog refresh for an End User without a usable authorization | |
+| `mcp_oauth_unavailable` | 409 or 502 | No OAuth authorization can be prepared | `{ reason }` |
+| `mcp_oauth_confirmation_invalid` | 400 | The confirmation is unknown, used, lapsed or issued for another owner or registration | |
+| `mcp_authorization_required` | 409 | A new Turn needs an authorization that is not usable | `{ registrations: [{ serverId, owner, reason }] }` |
+
+A `mcp_catalog_discovery_failed` and a 502 `mcp_oauth_unavailable` are
+definite answers, not uncertain outcomes. Refreshing a catalog and starting
+OAuth are not repeated automatically and are safe to repeat; an unused start
+lapses.
 
 ## Templates and Sessions
 
@@ -1383,9 +1596,11 @@ Organization, text/progress/history and Session lifecycle methods accept
 its File Notification. The service's response request identity takes precedence
 over the one sent.
 
-Safe reads, keyed Session creation, Template switches and Skill Allowlist
-changes use bounded retries with the same request identity and key. User creation,
-Session updates, deletion, End User Variable writes and Realtime mutations are never
+Safe reads, keyed Session creation, Template switches, Skill Allowlist
+changes, MCP credential and token changes and revocations, and return URL
+allowlist replacements use bounded retries with the same request identity and
+key. User creation, Session updates, deletion, End User Variable writes, MCP
+Server Registration changes, MCP OAuth confirmations and Realtime mutations are never
 automatically replayed. Disconnects, unusable success responses, HTTP 408 and
 server failures during these mutations raise `OutcomeUnknownError`. For an HTTP failure, its
 `cause` retains the `TiDBLinkApiError`. `AbortSignal` stops the local request;
@@ -1394,7 +1609,14 @@ refused.
 
 After uncertain End User creation, repeat it with the same `externalId`.
 After an uncertain Skill Allowlist change, repeat it: adding and removing are
-idempotent.
+idempotent. After an uncertain MCP credential or token change, revocation or
+return URL allowlist replacement, repeat it. After an uncertain MCP Server
+Registration change, read the registrations before changing them again: a
+creation shows up by its unique `displayName`, an update or status change by
+its `serverVersion`, and a deletion as `resource_not_found`. A confirmation
+value is used up by any submission, so after an uncertain OAuth confirmation
+read the requirements, or the registration's `authorization` for the
+Organization, and start again if it is not usable.
 
 After uncertain Session creation or Template switch, repeat the original input
 with the same key. After an uncertain name, tag or model update, read the
@@ -1622,6 +1844,15 @@ on the selected service's [existing persistence evidence](https://github.com/mem
 prove those hidden values.
 Usage cases seed controlled facts and verify both public projections, exact filters,
 paging and authority without executing messages to manufacture billing data.
+MCP cases register servers at an address MCP egress never reaches, so every
+discovery fails at once as `unreachable`. They verify registration changes at
+their `serverVersion`, name, version, mode and deletion refusals, an End User's
+static token kept without a catalog, a failed refresh, revocation, the
+requirements reads and the `mcp_authorization_required` refusal of a Turn, the
+return URL allowlist, and the End User OAuth refusals that need no
+authorization server: a return URL outside the allowlist, a deployment without
+an OAuth callback and an unknown confirmation. A consent at a real
+authorization server and a successful confirmation are outside this evidence.
 Gated Agent cases use their own fixture, which enables one Organization through
 the service's Ops Feature Admission and leaves another not enabled. They verify
 the refusal of every Agent call in the Organization that is not enabled, Agent
