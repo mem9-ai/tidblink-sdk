@@ -8,8 +8,8 @@
     "node": ">=22.12"
   },
   "tidbLinkApiVersion": "0.0.1",
-  "tidbLinkRevision": "d07765e39e1ad5e6c77b70eec477719da0cbdd97",
-  "tidbLinkOpenApiSha256": "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8",
+  "tidbLinkRevision": "8e3d57f22f9fb8aaa3c8ba864ea53a7552424b0a",
+  "tidbLinkOpenApiSha256": "6cf0abb30785b48b05fc613a49b9327bf47723298a3bd163848057ab412e8239",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
