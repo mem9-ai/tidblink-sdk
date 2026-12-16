@@ -34,6 +34,15 @@
 
 ### Other changes
 
+- Align with service
+  [8e3d57f2](https://github.com/mem9-ai/agent-stack/commit/8e3d57f22f9fb8aaa3c8ba864ea53a7552424b0a),
+  OpenAPI SHA-256
+  `6cf0abb30785b48b05fc613a49b9327bf47723298a3bd163848057ab412e8239`. From
+  [d07765e3](https://github.com/mem9-ai/agent-stack/commit/d07765e39e1ad5e6c77b70eec477719da0cbdd97)
+  its frozen OpenAPI subsets change only by removing 43 error codes that no
+  service path emits, and the Backend Connection schema is unchanged. Neither
+  SDK names those codes: `TiDBLinkApiError.code` stays a string in TypeScript
+  and Python.
 - The lamp example's Session connections pass `onError` (`on_error` in
   Python), which logs. Before, a lamp that answered after the Turn was
   cancelled or its call's deadline passed, whose result the core refuses as
