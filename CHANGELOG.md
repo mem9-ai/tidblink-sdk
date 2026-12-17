@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Template content without `schemaVersion`
+
+- `TemplateContent` no longer declares `schemaVersion`, in TypeScript and in
+  Python. The service no longer returns it and drops it, whatever its value,
+  from content it receives, so code that still sends it keeps working. In
+  TypeScript the field still type-checks through `TemplateContent`'s index
+  signature. In Python a type checker now flags a `TemplateContent` literal
+  that sets it; remove the key.
+- Align with service
+  [cb246bf7](https://github.com/mem9-ai/agent-stack/commit/cb246bf7e54caa818ecc065d41ce5ba8c70e3a67),
+  OpenAPI SHA-256
+  `c5fcdf3ec093d2424ccf994f4698869ee2f6bb9431048a447444cf6f640a01ee`, which
+  merges mem9-ai/agent-stack#2102. From
+  [d07765e3](https://github.com/mem9-ai/agent-stack/commit/d07765e39e1ad5e6c77b70eec477719da0cbdd97)
+  its frozen OpenAPI subsets drop `schemaVersion` from Template content, and
+  the Drive download ticket route no longer mentions legacy `v3.drive`
+  tickets.
+
 ### Restricted Skills and Skill Allowlists
 
 - Add `user.skillAllowlist`, a `SkillAllowlist` of the Organization Skills the
@@ -15,8 +33,7 @@
   `skill_allowlist_skill_not_organization` (409, a `ConflictError`).
 - A Template's `content.skills[]` entry takes `restricted?: boolean`: `true`
   makes it a Restricted Skill, used only while the Session owner's Skill
-  Allowlist holds it. Reads omit `false`, and the content stays
-  `agent-template-content@7`.
+  Allowlist holds it. Reads omit `false`.
 - The Python SDK offers the same as `user.skill_allowlist` with `list()`,
   `add(skill_id)` and `remove(skill_id)`, exports `SkillAllowlist`,
   `SkillAllowlistEntry` and `SkillAllowlistAddedBy`, and adds

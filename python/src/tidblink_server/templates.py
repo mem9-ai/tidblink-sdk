@@ -67,7 +67,6 @@ class TemplateContent(TypedDict):
     Fields the SDK does not model are returned and accepted unchanged.
     """
 
-    schemaVersion: NotRequired[Literal["agent-template-content@7"]]
     identity: TemplateIdentity
     instructions: NotRequired[str]
     #: A Sandbox profile from ``templates.catalog()``.

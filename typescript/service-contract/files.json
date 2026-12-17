@@ -1,6 +1,6 @@
 {
-  "revision": "d07765e39e1ad5e6c77b70eec477719da0cbdd97",
-  "sourceOpenApiSha256": "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8",
+  "revision": "cb246bf7e54caa818ecc065d41ce5ba8c70e3a67",
+  "sourceOpenApiSha256": "c5fcdf3ec093d2424ccf994f4698869ee2f6bb9431048a447444cf6f640a01ee",
   "paths": {
     "/api/v1/org/users/{userId}/files": {
       "get": {
@@ -1797,7 +1797,7 @@
     },
     "/api/v1/drive-downloads/{ticket}": {
       "get": {
-        "description": "Anonymous, ticket-authorized endpoint for every authenticated download resource kind. Returns complete same-path inline bytes or an HTTPS Drive9 storage redirect with bounded presign exposure. Organization-issued Drive tickets require their exact issuing credential to remain current at new redemption admission; revoked or rotated issuers return 404. An admitted transfer may finish within existing limits. A returned provider URL retains its own expiry and is not revoked by this core check. Legacy unattributed v3.drive tickets are refused; obtain a fresh ticket. Tickets for a file in a Session's Drive always stream inline: redemption rechecks that the Session still exists, answers 409 drive_file_version_conflict when a pinned file has changed, and aborts the transfer if the file changes before its last byte.\n\nAuthorization: short-lived download ticket; no API Key required.",
+        "description": "Anonymous, ticket-authorized endpoint for every authenticated download resource kind. Returns complete same-path inline bytes or an HTTPS Drive9 storage redirect with bounded presign exposure. Organization-issued Drive tickets require their exact issuing credential to remain current at new redemption admission; revoked or rotated issuers return 404. An admitted transfer may finish within existing limits. A returned provider URL retains its own expiry and is not revoked by this core check. Tickets for a file in a Session's Drive always stream inline: redemption rechecks that the Session still exists, answers 409 drive_file_version_conflict when a pinned file has changed, and aborts the transfer if the file changes before its last byte.\n\nAuthorization: short-lived download ticket; no API Key required.",
         "operationId": "DriveDownloadController_redeem",
         "parameters": [
           {

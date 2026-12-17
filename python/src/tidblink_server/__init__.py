@@ -208,9 +208,9 @@ from .user import AgentModelCatalog, AgentTemplate, AgentTemplatePage, EndUserCl
 #: TiDB Link OpenAPI version supported by this SDK release.
 TIDB_LINK_API_VERSION = "0.0.1"
 #: Exact service baseline for the supported SDK surface.
-TIDB_LINK_REVISION = "d07765e39e1ad5e6c77b70eec477719da0cbdd97"
+TIDB_LINK_REVISION = "cb246bf7e54caa818ecc065d41ce5ba8c70e3a67"
 #: SHA-256 of that service revision's ``docs/openapi.yaml``.
-TIDB_LINK_OPENAPI_SHA256 = "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8"
+TIDB_LINK_OPENAPI_SHA256 = "c5fcdf3ec093d2424ccf994f4698869ee2f6bb9431048a447444cf6f640a01ee"
 
 __all__ = [
     "OMIT",
