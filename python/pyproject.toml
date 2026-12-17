@@ -37,8 +37,8 @@ packages = ["src/tidblink_server"]
 [tool.tidblink]
 # The exact service baseline, as in typescript/package.json.
 api-version = "0.0.1"
-revision = "d07765e39e1ad5e6c77b70eec477719da0cbdd97"
-openapi-sha256 = "c8fc3c96b12ba28740fb7c445b87112b1bedbb8cd506de66c9a063e334e027b8"
+revision = "cb246bf7e54caa818ecc065d41ce5ba8c70e3a67"
+openapi-sha256 = "c5fcdf3ec093d2424ccf994f4698869ee2f6bb9431048a447444cf6f640a01ee"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

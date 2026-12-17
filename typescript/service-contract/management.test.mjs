@@ -116,8 +116,6 @@ test("Template Skill references may mark a Restricted Skill", () => {
     "OrganizationTemplateResultDto",
   ]) {
     const content = schema(name).properties.content;
-    // The mark leaves the content schema version as the SDK declares it.
-    assert.deepEqual(content.properties.schemaVersion.enum, ["agent-template-content@7"], name);
     const reference = content.properties.skills.items;
     assert.deepEqual(reference.required, ["skillId", "version"], name);
     assert.deepEqual(

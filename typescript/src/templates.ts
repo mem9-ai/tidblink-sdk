@@ -15,7 +15,6 @@ export type TemplateRealtimeLanguage = "zh-CN" | "en-US";
  * returned and accepted unchanged.
  */
 export interface TemplateContent {
-  schemaVersion?: "agent-template-content@7";
   identity: { agentName: string; description?: string };
   instructions?: string;
   /** A Sandbox profile from `templates.catalog()`. */
