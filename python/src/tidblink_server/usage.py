@@ -25,7 +25,7 @@ SandboxUsageStatus = Literal["running", "closed", "close_failed", "abandoned"]
 BillingUsageEvidenceStatus = Literal["complete", "partial", "missing", "unsupported"]
 BillingValuationStatus = Literal["priced", "unpriced"]
 BillingUsageSeriesInterval = Literal["hour", "day", "week", "month"]
-SandboxProvider = Literal["e2b", "tencent_ags", "run9"]
+SandboxProvider = Literal["e2b", "tencent_ags"]
 _CompletenessStatus = Literal["complete", "incomplete"]
 
 

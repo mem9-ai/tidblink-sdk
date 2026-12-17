@@ -144,7 +144,6 @@ export interface OperationRecord {
     | "local"
     | "e2b"
     | "tencent_ags"
-    | "run9"
     | "drive9"
     | "exa"
     | "mem9"
