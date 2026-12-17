@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### No Run9 Sandbox provider
+
+- TiDB Link no longer offers the Run9 Sandbox provider. The `provider` of
+  `SandboxUsageAggregate` and `OrganizationSandboxUsage`, and the `backend` of
+  a Turn history Operation, no longer include `run9`. In Python,
+  `SandboxProvider` is `Literal["e2b", "tencent_ags"]`.
+
 ### Template content without `schemaVersion`
 
 - `TemplateContent` no longer declares `schemaVersion`, in TypeScript and in

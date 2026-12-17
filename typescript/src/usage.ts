@@ -123,7 +123,7 @@ export interface LlmUsageAggregate {
 
 export interface SandboxUsageAggregate {
   costBearer: BillingCostBearer;
-  provider: "e2b" | "tencent_ags" | "run9";
+  provider: "e2b" | "tencent_ags";
   profileId: string;
   specKey: string;
   principalBucket: BillingPrincipalBucket;
@@ -275,7 +275,7 @@ export interface OrganizationLlmUsage extends OrganizationUsageCommon {
 export interface OrganizationSandboxUsage extends OrganizationUsageCommon {
   kind: "sandbox";
   turnId: string;
-  provider: "e2b" | "tencent_ags" | "run9";
+  provider: "e2b" | "tencent_ags";
   profileId: string;
   specKey: string;
   startedAt: string;
