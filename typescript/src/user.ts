@@ -9,6 +9,7 @@ import {
   type ListOptions,
 } from "./http.js";
 import type { RequestOptions } from "./organization.js";
+import { UserMcpAuthorizations } from "./mcp.js";
 import { SkillAllowlist } from "./skill-allowlist.js";
 import {
   createSession,
@@ -63,6 +64,7 @@ export class EndUserClient {
   readonly #files: UserFiles;
   readonly #variables: UserVariables;
   readonly #skillAllowlist: SkillAllowlist;
+  readonly #mcpAuthorizations: UserMcpAuthorizations;
 
   static {
     endUserHttpOf = (user) => user.#http;
@@ -82,11 +84,20 @@ export class EndUserClient {
     return this.#skillAllowlist;
   }
 
+  /**
+   * This End User's own MCP Authorizations of the Organization's registrations
+   * in End User-owned modes, and what their next Turn needs.
+   */
+  get mcpAuthorizations(): UserMcpAuthorizations {
+    return this.#mcpAuthorizations;
+  }
+
   constructor(http: HttpClient) {
     this.#http = http;
     this.#files = new UserFiles(http);
     this.#variables = new UserVariables(http);
     this.#skillAllowlist = new SkillAllowlist(http);
+    this.#mcpAuthorizations = new UserMcpAuthorizations(http);
   }
 
   /**

@@ -112,6 +112,27 @@ const snapshots = {
       `${user}/variables/{name}`,
     ],
   },
+  // MCP Server Registrations, the Organization's and End Users' MCP
+  // Authorizations, the OAuth return URL allowlist and authorization requirements.
+  "mcp.json": {
+    paths: [
+      "/api/v1/org/mcp/servers",
+      "/api/v1/org/mcp/servers/{serverId}",
+      "/api/v1/org/mcp/servers/{serverId}/enable",
+      "/api/v1/org/mcp/servers/{serverId}/disable",
+      "/api/v1/org/mcp/servers/{serverId}/authorization",
+      "/api/v1/org/mcp/servers/{serverId}/refresh-catalog",
+      "/api/v1/org/mcp/servers/{serverId}/authorization/oauth/start",
+      "/api/v1/org/mcp/servers/{serverId}/authorization/oauth/confirm",
+      "/api/v1/org/mcp/oauth/return-urls",
+      `${user}/mcp/servers/{serverId}/authorization`,
+      `${user}/mcp/servers/{serverId}/authorization/refresh-catalog`,
+      `${user}/mcp/servers/{serverId}/authorization/oauth/start`,
+      `${user}/mcp/servers/{serverId}/authorization/oauth/confirm`,
+      `${user}/agent-templates/{templateId}/mcp-authorization-requirements`,
+      `${session}/mcp-authorization-requirements`,
+    ],
+  },
   // Only the reads: Connectors are served over the Backend Connection.
   "connectors.json": {
     paths: [

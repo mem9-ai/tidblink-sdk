@@ -12,6 +12,7 @@ from .client_tools import ClientToolDeclaration
 from .end_user_variables import UserVariables
 from .files import UserFiles
 from .history import BillingTag
+from .mcp import UserMcpAuthorizations
 from .realtime import RealtimeModelCatalog
 from .session import Session, SessionSandboxSelection, create_session
 from .skill_allowlist import SkillAllowlist
@@ -65,6 +66,7 @@ class EndUserClient:
         self._files = UserFiles(http)
         self._variables = UserVariables(http)
         self._skill_allowlist = SkillAllowlist(http)
+        self._mcp_authorizations = UserMcpAuthorizations(http)
 
     @property
     def user_id(self) -> str:
@@ -84,6 +86,11 @@ class EndUserClient:
     def skill_allowlist(self) -> SkillAllowlist:
         """The Organization Skills this End User may use where a Template restricts them."""
         return self._skill_allowlist
+
+    @property
+    def mcp_authorizations(self) -> UserMcpAuthorizations:
+        """This End User's own MCP Authorizations in End User-owned modes, and what their next Turn needs."""
+        return self._mcp_authorizations
 
     async def create_session(
         self,

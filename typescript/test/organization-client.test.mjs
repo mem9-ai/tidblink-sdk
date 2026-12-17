@@ -387,6 +387,7 @@ test("Organization authority selects an explicit owner across existing resource 
       sessions: [], templates: [], models: [], files: [], variables: [], skills: [],
       session: { sessionId: "session_1" },
       skill: { skillId: "skill_1" },
+      authorization: { state: "usable" }, ready: true, registrations: [],
       capabilities: {}, hasMore: false, nextCursor: null,
     }));
   });
@@ -407,6 +408,9 @@ test("Organization authority selects an explicit owner across existing resource 
   await owner.skillAllowlist.list();
   await owner.skillAllowlist.add("skill_1");
   await owner.skillAllowlist.remove("skill_1");
+  await owner.mcpAuthorizations.setToken("mcp_1", "token-1");
+  await owner.mcpAuthorizations.requirementsForTemplate("template_1");
+  await owner.mcpAuthorizations.requirementsForSession("session_1");
   assert.deepEqual(calls.map(({ url }) => url), [
     "/api/v1/org/users/user_1/sessions",
     "/api/v1/org/users/user_1/sessions?limit=2",
@@ -420,6 +424,9 @@ test("Organization authority selects an explicit owner across existing resource 
     "/api/v1/org/users/user_1/skill-allowlist",
     "/api/v1/org/users/user_1/skill-allowlist/skill_1",
     "/api/v1/org/users/user_1/skill-allowlist/skill_1",
+    "/api/v1/org/users/user_1/mcp/servers/mcp_1/authorization",
+    "/api/v1/org/users/user_1/agent-templates/template_1/mcp-authorization-requirements",
+    "/api/v1/org/users/user_1/sessions/session_1/mcp-authorization-requirements",
   ]);
   assert(calls.every(({ authorization }) => authorization === `Bearer ${organizationApiKey}`));
   assert(!inspect(owner).includes(organizationApiKey));

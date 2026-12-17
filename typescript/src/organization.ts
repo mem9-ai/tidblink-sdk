@@ -11,6 +11,7 @@ import { Templates } from "./templates.js";
 import { Skills } from "./skills.js";
 import { Connectors } from "./connectors.js";
 import { EndUserVariables } from "./end-user-variables.js";
+import { McpServerRegistrations } from "./mcp.js";
 import {
   serveConnector,
   type ServeConnectorOptions,
@@ -89,6 +90,7 @@ export class OrganizationClient {
   readonly #skills: Skills;
   readonly #connectors: Connectors;
   readonly #endUserVariables: EndUserVariables;
+  readonly #mcpServers: McpServerRegistrations;
 
   /** Organization Agent Templates. */
   get templates(): Templates {
@@ -111,6 +113,15 @@ export class OrganizationClient {
    */
   get endUserVariables(): EndUserVariables {
     return this.#endUserVariables;
+  }
+
+  /**
+   * MCP Server Registrations, which Templates reference in `content.tools.mcp`,
+   * the Organization's MCP Authorization of each and the OAuth return URL
+   * allowlist. Each End User's own are under `user(userId).mcpAuthorizations`.
+   */
+  get mcpServers(): McpServerRegistrations {
+    return this.#mcpServers;
   }
 
   constructor(options: OrganizationClientOptions) {
@@ -141,6 +152,7 @@ export class OrganizationClient {
     this.#skills = new Skills(this.#http);
     this.#connectors = new Connectors(this.#http);
     this.#endUserVariables = new EndUserVariables(this.#http);
+    this.#mcpServers = new McpServerRegistrations(this.#http);
   }
 
   /**

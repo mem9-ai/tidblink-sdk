@@ -7,6 +7,7 @@ import {
 } from "./http.js";
 import type { RequestOptions } from "./organization.js";
 import type { FileNotificationRefusal, NotifiedFile } from "./events.js";
+import type { McpAuthorizationRequiredRegistration } from "./mcp.js";
 import type { BillingTag, ClarificationItem } from "./session.js";
 
 export type TurnStatus = "running" | "succeeded" | "failed" | "interrupted";
@@ -212,11 +213,7 @@ export interface TurnFailure {
      * With code `mcp_authorization_required`: each MCP Server Registration the
      * Turn needs whose authorization is not usable.
      */
-    registrations?: {
-      serverId: string;
-      owner: "organization" | "end_user";
-      reason: "missing" | "invalid" | "revoked" | "insufficient_scope" | "catalog_unavailable";
-    }[];
+    registrations?: McpAuthorizationRequiredRegistration[];
     provider?: {
       category:
         | "authentication"

@@ -20,6 +20,66 @@
   the Drive download ticket route no longer mentions legacy `v3.drive`
   tickets.
 
+### MCP Server Registrations and MCP Authorizations
+
+- Add `organization.mcpServers`, `McpServerRegistrations` of the
+  Organization's MCP Server Registrations: `list()`, `get(serverId)`,
+  `create({ displayName, endpointUrl, authorizationMode, oauthClient? })`,
+  `update(serverId, { displayName?, endpointUrl?, authorizationMode?,
+  oauthClient? }, { expectedServerVersion })`, `enable` and
+  `disable(serverId, { expectedServerVersion? })`, `delete(serverId)` and
+  `refreshCatalog(serverId)`, returning `McpServerRegistration` records. The
+  Organization's own MCP Authorization is set with
+  `setAuthorization(serverId, { token } | { clientId, clientSecret })`, which
+  returns an `OrganizationMcpAuthorization`, and revoked with
+  `revokeAuthorization(serverId)`; in mode `organization_oauth`,
+  `startOAuth(serverId, { returnUrl })` returns an `McpOAuthStart`
+  (`authorizationUrl`, `expiresAt`) and `confirmOAuth(serverId, {
+  confirmation })` confirms it. `getOAuthReturnUrls()` and
+  `setOAuthReturnUrls(returnUrls)` read and replace the return URL allowlist.
+- Add `user.mcpAuthorizations`, `UserMcpAuthorizations` of one End User's MCP
+  Authorizations in modes `end_user_static_token` and `end_user_oauth`:
+  `setToken(serverId, token)`, `revoke(serverId)`, `refreshCatalog(serverId)`,
+  `startOAuth(serverId, { returnUrl })` and `confirmOAuth(serverId, {
+  confirmation })`, returning `EndUserMcpAuthorization` records, and
+  `requirementsForTemplate(templateId)` and `requirementsForSession(sessionId)`,
+  returning `McpAuthorizationRequirements` (`ready` and each registration's
+  status, owner, authorization status and `satisfiedBy`).
+- Add `readMcpOAuthReturn(query)`, which reads a return page's URL, request
+  target, query string, `URLSearchParams` or parsed query and returns `{
+  status: "pending_confirmation", serverId, confirmation }`, `{ status:
+  "failed", serverId, reason }` or null. Confirm for the End User signed in to
+  your application, never one taken from the URL.
+- Credential, token and return URL allowlist changes and revocations are
+  retried automatically and safe to repeat. Registration changes and OAuth
+  confirmations are sent once and raise `OutcomeUnknownError` when their
+  outcome is unknown; catalog refreshes and OAuth starts are sent once and are
+  safe to repeat. The service's refusals keep their `code` and `details`:
+  `mcp_authorization_mode_mismatch`, `mcp_server_name_conflict`,
+  `mcp_server_version_conflict` and `mcp_server_delete_blocked` are
+  `ConflictError`s, `mcp_credential_rejected` and
+  `mcp_oauth_confirmation_invalid` are 400 `TiDBLinkApiError`s, a return URL
+  outside the allowlist is `validation_error` with `details.reason`
+  `return_url_not_allowed`, and a 502 `mcp_catalog_discovery_failed` or
+  `mcp_oauth_unavailable` is a definite `TiDBLinkApiError`, not an uncertain
+  outcome. `McpAuthorizationRequiredDetails` types the `details` of the
+  `mcp_authorization_required` refusal of a new Turn (a `ConflictError`) and of
+  a failed Turn's `failure`.
+- The Python SDK offers the same as `organization.mcp_servers` and
+  `user.mcp_authorizations`, with keyword arguments (`create(display_name=...,
+  endpoint_url=..., authorization_mode=..., oauth_client=...)`,
+  `update(server_id, expected_server_version=..., ...)`,
+  `set_authorization(server_id, token=...)` or `client_id=..., client_secret=...`,
+  `start_oauth(server_id, return_url=...)`, `confirm_oauth(server_id,
+  confirmation=...)`, `requirements_for_template(template_id)`,
+  `requirements_for_session(session_id)`, `get_oauth_return_urls()` and
+  `set_oauth_return_urls(return_urls)`), and `read_mcp_oauth_return(query)`.
+- The README no longer lists private MCP registration as unwrapped; the
+  service retired personal registrations (ADR 0111).
+- A new frozen service contract subset, `mcp.json`, holds the MCP registration,
+  authorization, OAuth, return URL and requirements routes at the same service
+  baseline, cb246bf7.
+
 ### Restricted Skills and Skill Allowlists
 
 - Add `user.skillAllowlist`, a `SkillAllowlist` of the Organization Skills the

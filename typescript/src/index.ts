@@ -81,6 +81,34 @@ export type {
   EndUserVariableWriteOptions,
   EndUserVariableValuesPatch,
 } from "./end-user-variables.js";
+export {
+  McpServerRegistrations,
+  UserMcpAuthorizations,
+  readMcpOAuthReturn,
+} from "./mcp.js";
+export type {
+  McpAuthorizationMode,
+  McpServerRegistration,
+  McpCatalog,
+  McpCatalogFailure,
+  OrganizationMcpAuthorization,
+  EndUserMcpAuthorization,
+  McpOAuthClientInput,
+  CreateMcpServerRegistrationInput,
+  UpdateMcpServerRegistrationInput,
+  UpdateMcpServerRegistrationOptions,
+  McpServerStatusOptions,
+  OrganizationMcpCredential,
+  McpOAuthStartInput,
+  McpOAuthStart,
+  McpOAuthConfirmInput,
+  McpOAuthReturn,
+  McpAuthorizationRequirements,
+  McpAuthorizationRequirement,
+  McpAuthorizationRequiredReason,
+  McpAuthorizationRequiredRegistration,
+  McpAuthorizationRequiredDetails,
+} from "./mcp.js";
 export { ServedConnector } from "./connector-serve.js";
 export type { ServeConnectorOptions, ServedConnectorEnd } from "./connector-serve.js";
 export { EndUserClient } from "./user.js";
