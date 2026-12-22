@@ -29,6 +29,7 @@ import { ENV } from "../src/config/config.module";
 import { DEFAULT_ORG_ID } from "../src/chat/dto";
 import { OrganizationStore } from "../src/organizations/organization-store";
 import { OpsRealtimeModelSource } from "../src/ops/ops-realtime-model-source";
+import { DataPurgeWorker } from "../src/purge/data-purge.worker";
 
 import { developmentReleaseServices } from "../test/support/ops-release-fixture";
 import { AGENT_MODEL_NAMES } from "../src/agent-models/agent-model-registry";
@@ -287,13 +288,14 @@ const createSession = async (
   token: string,
   userId: string,
   agentTemplateId: string,
+  creationKey = randomUUID(),
 ) => {
   const response = await app.inject({
     method: "POST",
     url: `/api/v1/org/users/${userId}/sessions`,
     headers: {
       authorization: `Bearer ${token}`,
-      "idempotency-key": randomUUID(),
+      "idempotency-key": creationKey,
     },
     payload: { agentTemplateId },
   });
@@ -506,6 +508,23 @@ it("the packed SDK provisions users and manages Sessions and Realtime Connection
     disabledTemplateId,
   );
 
+  // A deleted Session is purged minutes later; bring that forward for one.
+  const purgedSessionKey = randomUUID();
+  const purgedSessionId = await createSession(
+    own.token,
+    owner.userId,
+    enabledTemplateId,
+    purgedSessionKey,
+  );
+  const deletion = await app.inject({
+    method: "DELETE",
+    url: `/api/v1/org/users/${owner.userId}/sessions/${purgedSessionId}`,
+    headers: { authorization: `Bearer ${own.token}` },
+  });
+  expect(deletion.statusCode, deletion.body).toBe(200);
+  await fixture.elapseSessionPurgeDelay(purgedSessionId);
+  expect(await app.get(DataPurgeWorker).tick(DEFAULT_ORG_ID)).toBe(true);
+
   const textSessionId = await createSession(
     own.token,
     owner.userId,
@@ -586,6 +605,8 @@ it("the packed SDK provisions users and manages Sessions and Realtime Connection
           SDK_USER_ID: owner.userId,
           SDK_FOREIGN_USER_ID: stranger.userId,
           SDK_TEXT_SESSION_ID: textSessionId,
+          SDK_PURGED_SESSION_ID: purgedSessionId,
+          SDK_PURGED_SESSION_KEY: purgedSessionKey,
           SDK_REALTIME_SESSION_ID: enabledSessionId,
           SDK_TEMPLATE_ID: enabledTemplateId,
           SDK_OTHER_TEMPLATE_ID: disabledTemplateId,

@@ -110,6 +110,19 @@ async def test_session_metadata_updates_keep_the_independent_model_token_and_do_
     assert service.calls[2].json() == {"billingTag": None}
 
 
+async def test_a_deleted_session_stays_on_its_handle_and_a_repeat_returns_it_without_its_purged_content() -> None:
+    deleted = session_record(name="Trip", status="deleted", deletedAt="2026-12-22T00:00:00.000Z")
+    purged = {**deleted, "name": None, "configurationEpoch": None, "template": None}
+    user, service = user_for(
+        lambda request, service: json_response({"session": deleted if len(service.calls) == 1 else purged})
+    )
+    session = user.session("session_1")
+    assert await session.delete() is session
+    assert session.data == deleted
+    assert (await session.delete()).data == purged
+    assert [(call.method, call.path) for call in service.calls] == [("DELETE", SESSION_PATH)] * 2
+
+
 async def test_session_creation_with_exhausted_retries_preserves_the_caller_key_for_explicit_recovery() -> None:
     state = {"fail": True}
 

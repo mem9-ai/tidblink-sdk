@@ -514,6 +514,9 @@ export class HttpClient {
         "idempotencyKey must be 1-255 visible ASCII characters",
       );
     }
+    // fetch resolves these segments, so the request would reach another resource.
+    if (/\/\.{1,2}(?:[/?]|$)/.test(path))
+      throw new TypeError('An ID must not be "." or ".."');
     if (options.retry === "safe" && options.body instanceof ReadableStream)
       throw new TypeError("A streamed request body cannot be retried");
     options.signal?.throwIfAborted();

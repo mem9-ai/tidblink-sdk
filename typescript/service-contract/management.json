@@ -1,6 +1,6 @@
 {
-  "revision": "112dbc40ffa125da7bec9362783a3ac3662ca53e",
-  "sourceOpenApiSha256": "f578eb91e418701d62f4907b37fb44f721a90715a91ce9dc349d1457cceca176",
+  "revision": "3307c0d262363de197eff3fe63a602e09ad9afbc",
+  "sourceOpenApiSha256": "ab989aa452b065cd3bfdf257484c0f6355fef53e92913f8a3e06c972a68f50a8",
   "paths": {
     "/api/v1/org/agent-templates": {
       "get": {

@@ -271,3 +271,22 @@ class OrganizationClient:
     async def get_end_user(self, user_id: str, *, request_id: str | None = None) -> EndUser:
         response = await self._http.get(f"/users/{segment(user_id)}", request_id=request_id)
         return response["user"]
+
+    async def delete_end_user(self, user_id: str, *, request_id: str | None = None) -> None:
+        """Delete an End User and everything it owns.
+
+        That is its Sessions, files, Schedulers, variable values, MCP
+        Authorizations and API Keys. This cannot be undone. Access ends at
+        once and running Turns are stopped; the stored content is erased in
+        the background. Usage and audit records stay, without content. The
+        ``external_id`` can then be used again and creates a new End User.
+        Deletion is retried automatically and is safe to repeat, also after an
+        :class:`OutcomeUnknownError`.
+        """
+        await self._http.response(
+            f"/users/{segment(user_id)}",
+            method="DELETE",
+            retry="safe",
+            outcome_unknown=True,
+            request_id=request_id,
+        )

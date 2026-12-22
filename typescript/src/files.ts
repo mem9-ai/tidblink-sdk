@@ -703,6 +703,23 @@ export class UserFiles {
     ).file;
   }
 
+  /**
+   * Delete a File, an upload or one a Session produced. This cannot be undone:
+   * the File can no longer be listed, read or attached. Turns that used it keep
+   * its name, size and SHA-256, and its upload's idempotencyKey can be used
+   * again. An unfinished upload is aborted first; one the service is still
+   * processing is refused with `upload_incomplete` (409, a `ConflictError`).
+   * Sent once: after an `OutcomeUnknownError`, repeat it; a repeat that answers
+   * `drive_file_not_found` shows the File was deleted.
+   */
+  async delete(fileId: string, options?: RequestOptions): Promise<void> {
+    options = requestOptions(options);
+    await this.#http.deleteResponse(`/files/${encodeURIComponent(fileId)}`, {
+      ...options,
+      outcomeUnknown: true,
+    });
+  }
+
   async getContent(
     fileId: string,
     options?: RequestOptions,

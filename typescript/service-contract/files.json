@@ -1,6 +1,6 @@
 {
-  "revision": "112dbc40ffa125da7bec9362783a3ac3662ca53e",
-  "sourceOpenApiSha256": "f578eb91e418701d62f4907b37fb44f721a90715a91ce9dc349d1457cceca176",
+  "revision": "3307c0d262363de197eff3fe63a602e09ad9afbc",
+  "sourceOpenApiSha256": "ab989aa452b065cd3bfdf257484c0f6355fef53e92913f8a3e06c972a68f50a8",
   "paths": {
     "/api/v1/org/users/{userId}/files": {
       "get": {
@@ -276,6 +276,122 @@
           "OrganizationUserFiles"
         ],
         "description": "Authorization: OrganizationApiKey; persisted credentials determine Organization and End User scope."
+      },
+      "delete": {
+        "description": "Deletes an upload or a Session file. The File can no longer be listed, read or attached, and its upload Idempotency-Key can be used again. An unfinished upload is aborted first. Turns that used the File keep its name, size and SHA-256.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "OrganizationUserFilesController_delete",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The File was deleted."
+          },
+          "400": {
+            "description": "Invalid input or content digest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A current Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An Organization API Key is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ordinary User or owned File is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "upload_incomplete: the upload is still being processed; retry the deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "upload_requires_multipart or upload_too_large; read the current upload limits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "upload_integrity_failed: content does not match the declared identity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage or required durable audit is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Delete an ordinary User File, including disabled owners",
+        "tags": [
+          "OrganizationUserFiles"
+        ]
       }
     },
     "/api/v1/org/users/{userId}/files/{fileId}/content": {

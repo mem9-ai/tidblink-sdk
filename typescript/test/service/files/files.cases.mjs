@@ -5,6 +5,7 @@ import {
   ConflictError,
   DriveFileVersionConflictError,
   OrganizationClient,
+  OutcomeUnknownError,
   TiDBLinkApiError,
   asKnownSessionEvent,
 } from "@tidblink/server";
@@ -165,6 +166,61 @@ test("actual uploads retain identity and refuse incomplete, cancelled and corrup
     (await local.files.getUpload(corrupt.uploadId)).file.status,
     "ready",
   );
+});
+
+test("deleted files are gone for good, while the Turns that used them keep their identity", async () => {
+  const notFound = (error) =>
+    error instanceof TiDBLinkApiError &&
+    error.status === 404 &&
+    error.code === "drive_file_not_found";
+  const input = {
+    originalName: "deleted.txt",
+    bytes: Buffer.from("deleted later"),
+    contentType: "text/plain",
+    idempotencyKey: randomUUID(),
+  };
+  const file = await local.files.upload(input);
+  const session = await newSession();
+  const { turnId } = await session.turn(
+    { clientEventId: randomUUID(), text: "Keep this file", userFileIds: [file.fileId] },
+    { timeoutMs: 20000, pollIntervalMs: 25 },
+  );
+  await assert.rejects(stranger.files.delete(file.fileId), notFound);
+  await local.files.delete(file.fileId);
+  for (const operation of ["get", "getContent", "delete"])
+    await assert.rejects(local.files[operation](file.fileId), notFound);
+  assert(
+    (await local.files.list({ history: true })).files.every(
+      (entry) => entry.fileId !== file.fileId,
+    ),
+  );
+  const [used] = (await session.getTurn(turnId)).userFiles;
+  assert.equal(used.userFileId, file.fileId);
+  assert.equal(used.originalName, input.originalName);
+  assert.equal(used.byteSize, input.bytes.length);
+  assert.equal(used.sha256, sha(input.bytes));
+  // The upload's key is free again.
+  assert.notEqual((await local.files.upload(input)).fileId, file.fileId);
+
+  const unfinished = await local.files.createUpload(metadata(Buffer.from("abc")));
+  await local.files.delete(unfinished.uploadId);
+  await assert.rejects(local.files.getUpload(unfinished.uploadId), notFound);
+
+  // The supplier does not confirm this file's first deletion.
+  const unconfirmed = await remote.files.upload({
+    originalName: "unconfirmed.txt",
+    bytes: Buffer.from("unconfirmed deletion"),
+    idempotencyKey: randomUUID(),
+  });
+  await assert.rejects(
+    remote.files.delete(unconfirmed.fileId),
+    (error) =>
+      error instanceof OutcomeUnknownError &&
+      error.cause.code === "upload_temporarily_unavailable",
+  );
+  assert.equal((await remote.files.get(unconfirmed.fileId)).status, "ready");
+  await remote.files.delete(unconfirmed.fileId);
+  await assert.rejects(remote.files.get(unconfirmed.fileId), notFound);
 });
 
 test("actual large-file content returns a bearer download ticket that the SDK redeems without a key", async () => {

@@ -220,6 +220,54 @@ test("owned Sessions preserve creation identity, paging, conditional model edits
   );
 });
 
+test("the installed SDK deletes a Session once its Turn ended, and a repeated deletion or creation answers without purged content", async () => {
+  const creation = { templateId, idempotencyKey: randomUUID() };
+  const session = await user.createSession(creation);
+  const { inputId } = await session.submitMessage({
+    clientEventId: randomUUID(),
+    text: "SDK_FIXTURE_PAUSE before the deletion",
+  });
+  const end = Date.now() + 15000;
+  while ((await session.refresh()).data.activeTurnId === null) {
+    if (Date.now() > end) throw new Error("The Turn did not start");
+    await delay(25);
+  }
+  await assert.rejects(
+    session.delete(),
+    (error) =>
+      error instanceof ConflictError &&
+      refusal(409, "session_has_active_turn")(error),
+  );
+  await session.waitForResult(inputId, { timeoutMs: 15000, pollIntervalMs: 25 });
+  await untilIdle(session);
+  const deleted = (await session.delete()).data;
+  assert.equal(deleted.status, "deleted");
+  assert(deleted.deletedAt);
+  assert.deepEqual((await session.delete()).data, deleted);
+  const repeated = await user.createSession(creation);
+  assert.equal(repeated.id, session.id);
+  assert.equal(repeated.data.status, "deleted");
+  for (const read of [
+    () => user.getSession(session.id),
+    () => session.history(),
+    () => session.files.read("note.txt"),
+  ])
+    await assert.rejects(read(), refusal(404, "session_not_found"));
+
+  // The fixture deleted this Session and ran its purge.
+  const purged = user.session(process.env.SDK_PURGED_SESSION_ID);
+  await purged.delete();
+  assert.equal(purged.data.status, "deleted");
+  assert.equal(purged.data.template, null);
+  assert.equal(purged.data.configurationEpoch, null);
+  const recreated = await user.createSession({
+    templateId,
+    idempotencyKey: process.env.SDK_PURGED_SESSION_KEY,
+  });
+  assert.equal(recreated.id, purged.id);
+  assert.deepEqual(recreated.data, purged.data);
+});
+
 test("the installed Template-to-Session example is runnable and recoverable without message execution", async () => {
   const options = {
     baseUrl,

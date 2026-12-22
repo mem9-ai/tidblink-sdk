@@ -6,9 +6,9 @@ stay on your backend; do not ship it to browsers or devices.
 
 ## Supported scope
 
-This package supports Organization information, End User provisioning,
-Template and Skill management, End User Variables, Restricted Skills and End User
-Skill Allowlists, serving Connectors and reading them, MCP Server Registrations
+This package supports Organization information, End User provisioning and
+deletion, Template and Skill management, End User Variables, Restricted Skills
+and End User Skill Allowlists, serving Connectors and reading them, MCP Server Registrations
 and the Organization's and End Users' MCP Authorizations, including OAuth,
 Template/model discovery, Session management and Template switches,
 text submission, steering, cancellation, checkpoint retry, original-result waiting,
@@ -16,7 +16,7 @@ continuous progress, Client Tools, Session connections over Backend Connections,
 File Notifications and reads of files in a Session's Drive,
 conversation history, file attachments,
 Realtime Model/Connection preparation, prerecorded audio and User usage reads for [service revision
-112dbc40](https://github.com/mem9-ai/agent-stack/commit/112dbc40ffa125da7bec9362783a3ac3662ca53e).
+3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc).
 
 Text commands return durable receipts independently of execution. Waiting reads the
 original command's outcome. A Session is created directly from an explicit
@@ -74,8 +74,9 @@ idempotent: a repeated `createEndUser` returns the existing End User unchanged a
 does not apply the other fields, and concurrent calls create one End User. The SDK
 retries such calls automatically. An `externalId` that equals an existing one only
 when case and accents are ignored is refused with `resource_conflict`. Without an
-`externalId`, every call creates a new End User. A Template that enables
-cross-Session Recall refuses Session creation with
+`externalId`, every call creates a new End User. `deleteEndUser(userId)`
+[deletes](#deleting-end-users-sessions-and-files) one with everything it owns.
+A Template that enables cross-Session Recall refuses Session creation with
 `agent_template_recall_acknowledgment_required` (HTTP 409) unless the input
 includes `acknowledgeSessionRecall: true`. Session creation replays require the same creation key and
 inputs. Reading the original message receipt or waiting again does not execute
@@ -671,9 +672,9 @@ It never silently retries a stale update. Model changes apply to the next Turn;
 active execution, steering and retry retain the model admitted for that Turn.
 Realtime Model selection has its own independent revision token. Availability,
 Organization policy, read-only Sessions and current ownership remain service
-decisions. `session.delete()` updates and returns the Session handle; `.data` contains the deleted tombstone; later ordinary reads
-and lists hide the Session. Active execution or a read-only Session can refuse
-deletion. Name and Billing Tag changes do not change the frozen recipe.
+decisions. Name and Billing Tag changes do not change the frozen recipe.
+`session.delete()` [deletes](#deleting-end-users-sessions-and-files) the Session
+and its content.
 
 The packaged example completes discovery and creation without message execution:
 
@@ -760,7 +761,7 @@ The Handoff Turn summarizes the Session so far for the target Template. History
 reads return it as a Turn with `kind: "template_handoff"`, no `userMessage` and
 an empty `userMessages`; when it succeeds, its assistant Message is the summary.
 The service's
-[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/112dbc40ffa125da7bec9362783a3ac3662ca53e/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
+[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
 describes what the Session keeps across a switch (models, Billing Tag, Client
 Tools and creation options) and that cancelling the Handoff Turn fails the
 switch.
@@ -1458,7 +1459,8 @@ download grants are bearer credentials: do not log or store their URLs beyond
 need. Transfers send only the grant's required headers, never an API Key.
 Uploads reject redirects; a download may follow one HTTPS redirect without an
 API Key. Files are held in memory while hashing or downloading, so size your
-backend's concurrency for the service's advertised maximum.
+backend's concurrency for the service's advertised maximum. `delete(fileId)`
+[deletes](#deleting-end-users-sessions-and-files) a File.
 
 The packaged `upload-file.mjs` example uploads and attaches one file. Set
 `AGENT_SERVICE_URL`, `ORGANIZATION_API_KEY`, `END_USER_ID`, `SESSION_ID`, `FILE_PATH`,
@@ -1585,6 +1587,43 @@ takes longer, return that it started and declare a second tool that reports
 progress, or let the Turn end and send the device's result as the next
 message.
 
+## Deleting End Users, Sessions and files
+
+These deletions cannot be undone.
+
+```ts
+await organization.deleteEndUser(endUser.userId);
+await session.delete();
+await customer.files.delete(file.fileId);
+```
+
+| Call | Deletes | Stays |
+| --- | --- | --- |
+| `organization.deleteEndUser(userId)` | The End User and everything it owns: Sessions, files, Schedulers, variable values, MCP Authorizations and API Keys | Usage and audit records, without content |
+| `session.delete()` | The Session's conversation, the files in its Drive and its settings | The End User's Files, including those the Session produced, and Schedulers; usage and audit records, without content |
+| `user.files.delete(fileId)` | One File, an upload or one a Session produced | Its name, size and SHA-256 in the Turns that used it |
+
+- **End Users.** Access ends at once and running Turns are stopped; the stored
+  content is erased in the background, the conversations after a few minutes.
+  Drop your saved `userId`: the `externalId` can be used again at once and then
+  creates a new End User with a new `userId`. An unknown `userId` is refused
+  with `resource_not_found` (404).
+- **Sessions.** Reads and lists stop finding the Session at once, and its
+  content is erased a few minutes later. `session.data` then holds the deleted
+  Session, with `status: "deleted"`. Repeating the deletion, or the creation
+  with its original key, returns it again, without its content once that is
+  erased. While a Turn is active, the deletion is refused with
+  `session_has_active_turn` (409, a `ConflictError`): cancel the Turn or wait
+  for it first.
+- **Files.** The File can no longer be listed, read or attached, and its
+  upload's `idempotencyKey` can be used again. An unfinished upload is aborted
+  first; one the service is still processing is refused with
+  `upload_incomplete` (409, a `ConflictError`), so repeat the deletion later.
+
+After an `OutcomeUnknownError`, repeat the deletion. An End User and a Session
+answer as they did the first time; a File that was deleted is refused with
+`drive_file_not_found` (404).
+
 ## Errors and uncertain outcomes
 
 Organization, text/progress/history and Session lifecycle methods accept
@@ -1595,16 +1634,16 @@ Organization, text/progress/history and Session lifecycle methods accept
 its File Notification. The service's response request identity takes precedence
 over the one sent.
 
-Safe reads, keyed Session creation, Template switches, Skill Allowlist
-changes, MCP credential and token changes and revocations, and return URL
-allowlist replacements use bounded retries with the same request identity and
-key. User creation, Session updates, deletion, End User Variable writes, MCP
-Server Registration changes, MCP OAuth confirmations and Realtime mutations are never
-automatically replayed. Disconnects, unusable success responses, HTTP 408 and
-server failures during these mutations raise `OutcomeUnknownError`. For an HTTP failure, its
-`cause` retains the `TiDBLinkApiError`. `AbortSignal` stops the local request;
-after dispatch it does not establish whether a mutation happened. Redirects are
-refused.
+Safe reads, keyed Session creation, Template switches, End User deletion, Skill
+Allowlist changes, MCP credential and token changes and revocations, and return
+URL allowlist replacements use bounded retries with the same request identity
+and key. User creation, Session updates and deletion, File deletion, End User
+Variable writes, MCP Server Registration changes, MCP OAuth confirmations and
+Realtime mutations are never automatically replayed. Disconnects, unusable
+success responses, HTTP 408 and server failures during these mutations raise
+`OutcomeUnknownError`. For an HTTP failure, its `cause` retains the
+`TiDBLinkApiError`. `AbortSignal` stops the local request; after dispatch it
+does not establish whether a mutation happened. Redirects are refused.
 
 After uncertain End User creation, repeat it with the same `externalId`.
 After an uncertain Skill Allowlist change, repeat it: adding and removing are
@@ -1619,9 +1658,8 @@ Organization, and start again if it is not usable.
 
 After uncertain Session creation or Template switch, repeat the original input
 with the same key. After an uncertain name, tag or model update, read the
-resource before deciding on another change. Deletion can hide a
-resource from ordinary reads, so a missing resource does not recover its original
-mutation receipt.
+resource before deciding on another change. After an uncertain End User, Session
+or File deletion, [repeat it](#deleting-end-users-sessions-and-files).
 
 After an uncertain Realtime Model update, read the selection again. After an
 uncertain connection open or end, inspect the newest connection. An uncertain
@@ -1764,7 +1802,7 @@ packed artifact in a clean ESM TypeScript consumer. To verify the packed SDK and
 its examples against the real service, use the service's Node.js 26 runtime, install its
 pinned dependencies, generate Prisma, build its Hardware contract and prepare its
 current schema in a **dedicated test database**. See the selected service's
-[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/112dbc40ffa125da7bec9362783a3ac3662ca53e/docs/prisma-first-tidb-validation-and-rollout.md).
+[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/docs/prisma-first-tidb-validation-and-rollout.md).
 
 ```sh
 AGENT_SERVICE_ROOT=/path/to/agent-stack \
@@ -1802,7 +1840,7 @@ Fixtures prepare identities, Templates and eligible
 Realtime Sessions. A composed installed quickstart provisions one fresh User,
 discovers Templates/models, creates a Session, obtains a final answer
 and recovers the same original result. Public SDK methods also verify ownership,
-lifecycle updates, Template switches with and without a Handoff Turn, and Realtime
+lifecycle updates, End User deletion, Session deletion before and after its purge, Template switches with and without a Handoff Turn, and Realtime
 operations. Text cases
 exercise actual acceptance, final success/failure/interruption, local timeout and
 abandoned-wait recovery, response-loss reconciliation, and paginated mixed
@@ -1820,7 +1858,7 @@ verify active-Turn steering, eventual cancellation, disabled retry and an explic
 enabled checkpoint retry with an unchanged original outcome. The enabled fixture
 uses the existing controlled Drive9 and model suppliers. File cases use a separate
 fixture lifecycle with real upload state and a controlled Drive9/S3 byte supplier.
-They verify inline, multipart and empty uploads, cancellation and invalid content,
+They verify inline, multipart and empty uploads, cancellation, invalid content, deletion,
 large-file download-ticket redemption, and a real Runtime file read whose answer
 contains the uploaded content. A File Notification case runs the installed
 `flash-device.mjs` example's `flashDeviceWorkflow` while the real Runtime writes
@@ -1839,7 +1877,7 @@ They cover recorded input, malformed/unsupported recordings, supplier refusals,
 model failure, active-response interruption and the installed audio example.
 The public Session projection exposes the frozen Template digest but hides the
 stored creation options. Those snapshots and active-Turn model freezing also rely
-on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/112dbc40ffa125da7bec9362783a3ac3662ca53e/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
+on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
 prove those hidden values.
 Usage cases seed controlled facts and verify both public projections, exact filters,
 paging and authority without executing messages to manufacture billing data.

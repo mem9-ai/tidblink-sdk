@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### Deletion of End Users, Sessions and files
+
+- Add `organization.deleteEndUser(userId)`, which deletes an End User and
+  everything it owns: Sessions, files, Schedulers, variable values, MCP
+  Authorizations and API Keys. It cannot be undone. Access ends at once and the
+  stored content is erased in the background; usage and audit records stay,
+  without content. The `externalId` can then be used again and creates a new
+  End User. Deletion is retried automatically and safe to repeat; an unknown
+  End User is refused with `resource_not_found` (404).
+- Add `user.files.delete(fileId)`, which deletes an upload or a file a Session
+  produced. It cannot be undone. Turns that used the File keep its name, size
+  and SHA-256, and its upload's `idempotencyKey` can be used again. It is sent
+  once: after an `OutcomeUnknownError`, repeat it; `drive_file_not_found` (404)
+  then shows that the File was deleted. An upload the service is still
+  processing is refused with `upload_incomplete` (409, a `ConflictError`).
+- `session.delete()` now deletes the Session's content for good: a few minutes
+  later the service erases its conversation, Drive files and settings, which it
+  only hid before. The End User's Files and Schedulers stay. Repeating the
+  deletion or the original creation still returns the deleted Session, then
+  without its name, Billing Tag, Template and Realtime choices. A Session whose
+  Template recipe is retired can be deleted too; before, it was refused with
+  `session_read_only`.
+- An ID that is `.` or `..` throws a `TypeError` (`ValueError` in Python)
+  before anything is sent. Before, the URL resolved it to the path of another
+  resource, such as the End User that owns the file or Session.
+- The Python SDK offers the same as `organization.delete_end_user(user_id)`,
+  `user.files.delete(file_id)` and `session.delete()`.
+- Align with service
+  [3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc),
+  OpenAPI SHA-256
+  `ab989aa452b065cd3bfdf257484c0f6355fef53e92913f8a3e06c972a68f50a8`, which
+  merges mem9-ai/agent-stack#2134. Since
+  [cb246bf7](https://github.com/mem9-ai/agent-stack/commit/cb246bf7e54caa818ecc065d41ce5ba8c70e3a67)
+  the frozen OpenAPI subsets add the two deletions and the error codes
+  `credit_exhausted` (403), for new work once the Organization's credit is used
+  up, and `credit_price_unavailable` (503), and drop three retired Sandbox error
+  codes.
+
 ### No Run9 Sandbox provider
 
 - TiDB Link no longer offers the Run9 Sandbox provider. The `provider` of

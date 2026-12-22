@@ -20,7 +20,7 @@ from files_support import (
     ready,
 )
 from support import ORGANIZATION_API_KEY, error_response, json_response, serve
-from tidblink_server import OutcomeUnknownError, TiDBLinkApiError, TiDBLinkConnectionError, TiDBLinkError
+from tidblink_server import ConflictError, OutcomeUnknownError, TiDBLinkApiError, TiDBLinkConnectionError, TiDBLinkError
 from tidblink_server._http import is_unsent_failure
 from tidblink_server.files import (
     FileBytes,
@@ -221,6 +221,38 @@ async def test_file_listing_preserves_its_own_cursor_history_semantics_and_verif
     assert content == FileDownload(grant)  # type: ignore[arg-type]
     assert content.type == "download"
     assert await user.files.download("download") == b"abc"
+
+
+async def test_a_file_is_deleted_once_an_unconfirmed_deletion_is_uncertain_and_a_refusal_keeps_its_code() -> None:
+    def handler(request: httpx.Request, service: Any) -> httpx.Response:
+        file_id = request.url.path.split("/")[-1]
+        if file_id == "lost":
+            raise httpx.ReadError("connection dropped")
+        if file_id == "owned":
+            return httpx.Response(204)
+        return {
+            "processing": error_response(409, "upload_incomplete"),
+            "unconfirmed": error_response(503, "upload_temporarily_unavailable"),
+            "gone": error_response(404, "drive_file_not_found"),
+        }[file_id]
+
+    org, service = serve(handler)
+    files = org.user("user_1").files
+    assert await files.delete("owned") is None
+    assert [(c.method, c.path) for c in service.calls] == [("DELETE", "/api/v1/org/users/user_1/files/owned")]
+    with pytest.raises(ConflictError) as processing:
+        await files.delete("processing")
+    assert processing.value.code == "upload_incomplete"
+    with pytest.raises(OutcomeUnknownError) as unconfirmed:
+        await files.delete("unconfirmed")
+    assert isinstance(unconfirmed.value.cause, TiDBLinkApiError)
+    assert unconfirmed.value.cause.code == "upload_temporarily_unavailable"
+    with pytest.raises(OutcomeUnknownError):
+        await files.delete("lost")
+    with pytest.raises(TiDBLinkApiError) as gone:
+        await files.delete("gone")
+    assert (gone.value.status, gone.value.code) == (404, "drive_file_not_found")
+    assert len(service.calls) == 5
 
 
 async def test_uncertain_file_creation_keeps_its_key_and_never_repeats_the_effect() -> None:

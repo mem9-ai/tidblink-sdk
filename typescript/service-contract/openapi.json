@@ -263,6 +263,64 @@
         "tags": [
           "Admin"
         ]
+      },
+      "delete": {
+        "description": "Requires an Organization Key. Deletes the End User and everything it owns: Sessions, files, Schedulers, variable values, MCP authorizations and API Keys. Access ends at once and running Turns are stopped; stored content is erased in the background. Usage records stay without content. The externalId can be used again and then creates a new End User. This cannot be undone.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization and End User scope.",
+        "operationId": "AdminController_deleteEndUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The End User is deleted, now or by an earlier request."
+          },
+          "401": {
+            "description": "authentication_required: invalid or revoked credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth_kind_forbidden: requires an Organization Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "resource_not_found: missing, foreign or hidden End User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OrganizationApiKey": []
+          }
+        ],
+        "summary": "Delete an End User",
+        "tags": [
+          "Admin"
+        ]
       }
     },
     "/api/v1/org/users/{userId}/agent-templates": {
@@ -857,7 +915,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Deleted Session tombstone.",
+            "description": "The deleted Session. Its conversation, files and settings are purged shortly afterwards; a repeated DELETE then returns the Session without them.",
             "content": {
               "application/json": {
                 "schema": {
@@ -897,7 +955,7 @@
             }
           },
           "409": {
-            "description": "The Session is read-only or still has an active Turn.",
+            "description": "session_has_active_turn: the Session still has an active Turn.",
             "content": {
               "application/json": {
                 "schema": {

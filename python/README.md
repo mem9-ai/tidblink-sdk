@@ -10,14 +10,14 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([112dbc40](https://github.com/mem9-ai/agent-stack/commit/112dbc40ffa125da7bec9362783a3ac3662ca53e)).
+revision ([3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
 
 ## Supported scope
 
-Organization information, End User provisioning, Template and Skill
+Organization information, End User provisioning and deletion, Template and Skill
 management, End User Variables, Restricted Skills and End User
 Skill Allowlists, serving Connectors and reading them, MCP Server Registrations
 and the Organization's and End Users' MCP Authorizations, including OAuth,
@@ -277,6 +277,19 @@ usage = await organization.get_user_usage(
 `session.stream_audio(...)` yields the audio Turn's events. Leaving it early
 should close it (`await stream.aclose()` or `contextlib.aclosing`), which may
 request interruption of the Turn, as breaking the loop does in TypeScript.
+
+## Deleting End Users, Sessions and files
+
+```python
+await organization.delete_end_user(end_user["userId"])  # with everything the End User owns
+await session.delete()  # with its conversation, Drive files and settings
+await customer.files.delete(file["fileId"])
+```
+
+A deletion cannot be undone. See the TypeScript README's
+[Deleting End Users, Sessions and files](../typescript/README.md#deleting-end-users-sessions-and-files)
+for what each one takes, what stays and what refuses it. After an
+`OutcomeUnknownError`, repeat the deletion.
 
 ## End User Variables
 
