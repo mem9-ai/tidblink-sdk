@@ -521,18 +521,11 @@ test("an End User's Skill Allowlist is read and changed idempotently by Organiza
   assert.match(add.description, /already on the Allowlist changes nothing/);
   assert.match(remove.description, /does not hold changes nothing/);
   assert.match(add.responses["404"].description, /skill_allowlist_skill_not_found/);
-  assert.match(
-    add.responses["409"].description,
-    /skill_allowlist_skill_not_organization/,
-  );
+  assert.equal(add.responses["409"], undefined);
   assert.deepEqual(Object.keys(remove.responses).sort(), ["204", "401", "403", "404"]);
   assert.equal(remove.responses["204"].content, undefined);
   const codes = schema("ErrorEnvelope").properties.error.properties.code.enum;
-  for (const code of [
-    "skill_allowlist_skill_not_found",
-    "skill_allowlist_skill_not_organization",
-  ])
-    assert(codes.includes(code), code);
+  assert(codes.includes("skill_allowlist_skill_not_found"));
 
   const listed = list.responses["200"].content["application/json"].schema;
   assert.equal(listed.$ref, "#/components/schemas/SkillAllowlistResponseOpenApiDto");

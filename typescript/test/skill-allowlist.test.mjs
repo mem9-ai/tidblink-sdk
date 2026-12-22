@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  ConflictError,
   ConnectionError,
   OrganizationClient,
   OutcomeUnknownError,
@@ -124,7 +123,6 @@ test("adding and removing are retried with one request identity, and an unconfir
 test("Skill Allowlist refusals keep the service's codes and are not retried", async () => {
   const cases = [
     [404, "skill_allowlist_skill_not_found", TiDBLinkApiError],
-    [409, "skill_allowlist_skill_not_organization", ConflictError],
     [404, "resource_not_found", TiDBLinkApiError],
     [403, "auth_kind_forbidden", TiDBLinkApiError],
   ];

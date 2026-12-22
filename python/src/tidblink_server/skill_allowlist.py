@@ -70,8 +70,7 @@ class SkillAllowlist:
 
         Adding a Skill already on the Allowlist changes nothing and returns its
         existing entry. An unknown Skill is refused with
-        ``skill_allowlist_skill_not_found`` (404), a Private Skill with
-        ``skill_allowlist_skill_not_organization`` (409, a ``ConflictError``).
+        ``skill_allowlist_skill_not_found`` (404).
         """
         result = await self._http.response(
             _skill_path(skill_id),

@@ -1,6 +1,6 @@
 {
-  "revision": "cb246bf7e54caa818ecc065d41ce5ba8c70e3a67",
-  "sourceOpenApiSha256": "c5fcdf3ec093d2424ccf994f4698869ee2f6bb9431048a447444cf6f640a01ee",
+  "revision": "112dbc40ffa125da7bec9362783a3ac3662ca53e",
+  "sourceOpenApiSha256": "f578eb91e418701d62f4907b37fb44f721a90715a91ce9dc349d1457cceca176",
   "paths": {
     "/api/v1/org/agent-templates": {
       "get": {
@@ -990,7 +990,7 @@
     },
     "/api/v1/org/skills": {
       "get": {
-        "description": "Only Organization-scope Skills with a loadable published head are returned. Stable created-at/ID keyset pagination; no private or all-scopes selector.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization scope; no End User scope. Uploads and publication are attributed to the authentic Organization API Key.",
+        "description": "Only Skills with a loadable published head are returned. Stable created-at/ID keyset pagination.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization scope; no End User scope. Uploads and publication are attributed to the authentic Organization API Key.",
         "operationId": "listOrganizationSkills",
         "parameters": [
           {
@@ -1186,7 +1186,7 @@
     },
     "/api/v1/org/skills/{skillId}": {
       "get": {
-        "description": "Descending Version pagination. User authors, private publication provenance and installation relations are omitted. ETag covers this entire returned page.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization scope; no End User scope. Uploads and publication are attributed to the authentic Organization API Key.",
+        "description": "Descending Version pagination. User authors and import provenance are omitted. ETag covers this entire returned page.\n\nAuthorization: OrganizationApiKey; persisted credentials determine Organization scope; no End User scope. Uploads and publication are attributed to the authentic Organization API Key.",
         "operationId": "getOrganizationSkill",
         "parameters": [
           {
@@ -2372,6 +2372,8 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "credit_exhausted",
+                  "credit_price_unavailable",
                   "agent_instructions_too_large",
                   "websocket_required",
                   "binding_commit_unknown",
@@ -2410,10 +2412,7 @@
                   "mcp_catalog_discovery_failed",
                   "model_provider_unconfigured",
                   "sandbox_unconfigured",
-                  "sandbox_validation_pending",
-                  "sandbox_scope_incompatible",
                   "sandbox_configuration_incompatible",
-                  "sandbox_unavailable",
                   "vision_model_unsupported",
                   "vision_image_count_exceeded",
                   "vision_image_unsupported",
@@ -2509,7 +2508,6 @@
                   "end_user_variable_delete_blocked",
                   "end_user_variable_value_too_long",
                   "skill_allowlist_skill_not_found",
-                  "skill_allowlist_skill_not_organization",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",

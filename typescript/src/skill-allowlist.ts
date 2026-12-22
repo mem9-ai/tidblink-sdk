@@ -49,8 +49,7 @@ export class SkillAllowlist {
   /**
    * Allow the End User an Organization Skill. Adding a Skill already on the
    * Allowlist changes nothing and returns its existing entry. An unknown Skill
-   * is refused with `skill_allowlist_skill_not_found` (404), a Private Skill
-   * with `skill_allowlist_skill_not_organization` (409, a `ConflictError`).
+   * is refused with `skill_allowlist_skill_not_found` (404).
    */
   async add(
     skillId: string,

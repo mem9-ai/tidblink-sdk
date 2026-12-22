@@ -2453,7 +2453,7 @@
             }
           },
           "403": {
-            "description": "auth_kind_forbidden: an Organization API Key is required.",
+            "description": "auth_kind_forbidden or credit_exhausted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2483,7 +2483,7 @@
             }
           },
           "503": {
-            "description": "ErrorEnvelope code: admission_unavailable. Retry the request.",
+            "description": "admission_unavailable or credit_price_unavailable for the selected Realtime Model.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3476,8 +3476,7 @@
                                 "type": "string",
                                 "enum": [
                                   "e2b",
-                                  "tencent_ags",
-                                  "run9"
+                                  "tencent_ags"
                                 ]
                               },
                               "profileId": {
@@ -4039,16 +4038,6 @@
           },
           "404": {
             "description": "`resource_not_found`: the userId is not an ordinary End User of the Organization; `skill_allowlist_skill_not_found`: no Organization Skill has this id.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`skill_allowlist_skill_not_organization`: the Skill is a Private Skill, not an Organization Skill.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4688,6 +4677,8 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "credit_exhausted",
+                  "credit_price_unavailable",
                   "agent_instructions_too_large",
                   "websocket_required",
                   "binding_commit_unknown",
@@ -4726,10 +4717,7 @@
                   "mcp_catalog_discovery_failed",
                   "model_provider_unconfigured",
                   "sandbox_unconfigured",
-                  "sandbox_validation_pending",
-                  "sandbox_scope_incompatible",
                   "sandbox_configuration_incompatible",
-                  "sandbox_unavailable",
                   "vision_model_unsupported",
                   "vision_image_count_exceeded",
                   "vision_image_unsupported",
@@ -4825,7 +4813,6 @@
                   "end_user_variable_delete_blocked",
                   "end_user_variable_value_too_long",
                   "skill_allowlist_skill_not_found",
-                  "skill_allowlist_skill_not_organization",
                   "skill_not_found",
                   "skill_version_not_found",
                   "skill_file_not_found",
@@ -6187,8 +6174,7 @@
                       "type": "string",
                       "enum": [
                         "e2b",
-                        "tencent_ags",
-                        "run9"
+                        "tencent_ags"
                       ]
                     },
                     "profileId": {
