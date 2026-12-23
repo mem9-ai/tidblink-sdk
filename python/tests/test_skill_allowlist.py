@@ -9,7 +9,6 @@ import pytest
 
 from support import ORGANIZATION_API_KEY, Call, Service, error_response, json_response, serve
 from tidblink_server import (
-    ConflictError,
     OutcomeUnknownError,
     SkillAllowlist,
     TiDBLinkApiError,
@@ -112,7 +111,6 @@ async def test_reading_an_unreachable_allowlist_is_a_connection_error() -> None:
     ("status", "code", "error_class"),
     [
         (404, "skill_allowlist_skill_not_found", TiDBLinkApiError),
-        (409, "skill_allowlist_skill_not_organization", ConflictError),
         (404, "resource_not_found", TiDBLinkApiError),
         (403, "auth_kind_forbidden", TiDBLinkApiError),
     ],

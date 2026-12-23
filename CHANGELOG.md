@@ -27,6 +27,18 @@
   the Drive download ticket route no longer mentions legacy `v3.drive`
   tickets.
 
+### Skill Allowlists without Private Skills
+
+- The service has no Private Skills any more, so
+  `skill_allowlist_skill_not_organization` (409), which no released version of
+  this SDK documented, is gone. An ID that is not an Organization Skill is
+  refused with `skill_allowlist_skill_not_found` (404).
+- Align with service
+  [112dbc40](https://github.com/mem9-ai/agent-stack/commit/112dbc40ffa125da7bec9362783a3ac3662ca53e),
+  OpenAPI SHA-256
+  `f578eb91e418701d62f4907b37fb44f721a90715a91ce9dc349d1457cceca176`, from
+  mem9-ai/agent-stack#2121.
+
 ### MCP Server Registrations and MCP Authorizations
 
 - Add `organization.mcpServers`, `McpServerRegistrations` of the
@@ -96,8 +108,7 @@
   returns nothing. Each takes `{ requestId?, signal? }`. Adding and removing
   are idempotent: they are retried automatically and are safe to repeat, also
   after an `OutcomeUnknownError`. An unknown Skill is refused with
-  `skill_allowlist_skill_not_found` (404), a Private Skill with
-  `skill_allowlist_skill_not_organization` (409, a `ConflictError`).
+  `skill_allowlist_skill_not_found` (404).
 - A Template's `content.skills[]` entry takes `restricted?: boolean`: `true`
   makes it a Restricted Skill, used only while the Session owner's Skill
   Allowlist holds it. Reads omit `false`.

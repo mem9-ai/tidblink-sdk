@@ -10,7 +10,7 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([cb246bf7](https://github.com/mem9-ai/agent-stack/commit/cb246bf7e54caa818ecc065d41ce5ba8c70e3a67)).
+revision ([112dbc40](https://github.com/mem9-ai/agent-stack/commit/112dbc40ffa125da7bec9362783a3ac3662ca53e)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
