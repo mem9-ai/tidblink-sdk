@@ -80,15 +80,6 @@ export type OperationResultPointer =
       preview?: string;
     }
   | {
-      kind: "published_artifact";
-      artifactId: string;
-      revisionId: string;
-      mediaType: string;
-      bytes: number;
-      sha256: string;
-      name: string;
-    }
-  | {
       kind: "chat_image";
       imageId: string;
       mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
@@ -128,8 +119,6 @@ export interface OperationRecord {
     | "web.search"
     | "session.history"
     | "hardware.state.read"
-    | "artifact.get"
-    | "artifact.publish"
     | "chat.image"
     | "file.notify"
     | "schedule.create"
@@ -159,7 +148,6 @@ export interface OperationRecord {
     | "web"
     | "session"
     | "schedule"
-    | "artifact"
     | "memory"
     | "external_tool"
     | "client_tool";
