@@ -236,6 +236,55 @@ test("End User creation with an externalId is retried with the same request iden
   assert.deepEqual(requests, ["create_1", "create_1"]);
 });
 
+test("End User deletion is retried with the same request identity and keeps the service's refusal", async () => {
+  const requests = [];
+  const baseUrl = await serve((request, response) => {
+    requests.push([request.method, request.url, request.headers["x-request-id"]]);
+    if (requests.length === 1) return request.socket.destroy();
+    if (requests.length === 2) return response.writeHead(204).end();
+    const status = request.url.endsWith("/unknown") ? 404 : 503;
+    const code = status === 404 ? "resource_not_found" : "service_unavailable";
+    response
+      .writeHead(status, { "content-type": "application/json" })
+      .end(JSON.stringify({ error: { code, message: "Refused" } }));
+  });
+  const client = new OrganizationClient({ baseUrl, apiKey: organizationApiKey });
+  assert.equal(
+    await client.deleteEndUser("user_1", { requestId: "delete_1" }),
+    undefined,
+  );
+  assert.deepEqual(requests, [
+    ["DELETE", "/api/v1/org/users/user_1", "delete_1"],
+    ["DELETE", "/api/v1/org/users/user_1", "delete_1"],
+  ]);
+  await assert.rejects(client.deleteEndUser("unknown"), {
+    status: 404,
+    code: "resource_not_found",
+  });
+  assert.equal(requests.length, 3);
+  await assert.rejects(client.deleteEndUser("user_1"), OutcomeUnknownError);
+  assert.equal(requests.length, 6);
+});
+
+test("an ID that a URL would resolve to another resource is never sent", async () => {
+  let requests = 0;
+  const baseUrl = await serve((_request, response) => {
+    requests++;
+    response.writeHead(204).end();
+  });
+  const client = new OrganizationClient({ baseUrl, apiKey: organizationApiKey });
+  const user = client.user("user_1");
+  for (const id of [".", ".."])
+    for (const operation of [
+      () => client.deleteEndUser(id),
+      () => user.files.delete(id),
+      () => user.session(id).delete(),
+      () => user.skillAllowlist.remove(id),
+    ])
+      await assert.rejects(operation(), TypeError);
+  assert.equal(requests, 0);
+});
+
 test("a lost End User creation response without an externalId is not replayed", async () => {
   let requests = 0;
   const baseUrl = await serve((request) => {

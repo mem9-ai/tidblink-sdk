@@ -193,6 +193,45 @@ async def test_end_user_creation_with_an_external_id_is_retried_with_the_same_re
     assert [call.headers["x-request-id"] for call in service.calls] == ["create_1", "create_1"]
 
 
+async def test_end_user_deletion_is_retried_with_the_same_request_identity_and_keeps_the_services_refusal() -> None:
+    def handler(request, service):
+        if len(service.calls) == 1:
+            return disconnect()
+        if len(service.calls) == 2:
+            return httpx.Response(204)
+        if request.url.path.endswith("/unknown"):
+            return error_response(404, "resource_not_found")
+        return error_response(503, "service_unavailable")
+
+    client, service = serve(handler)
+    assert await client.delete_end_user("user_1", request_id="delete_1") is None
+    assert [(call.method, call.path, call.headers["x-request-id"]) for call in service.calls] == [
+        ("DELETE", "/api/v1/org/users/user_1", "delete_1")
+    ] * 2
+    with pytest.raises(TiDBLinkApiError) as refused:
+        await client.delete_end_user("unknown")
+    assert (refused.value.status, refused.value.code) == (404, "resource_not_found")
+    assert len(service.calls) == 3
+    with pytest.raises(OutcomeUnknownError):
+        await client.delete_end_user("user_1")
+    assert len(service.calls) == 6
+
+
+@pytest.mark.parametrize("id", [".", ".."])
+async def test_an_id_that_a_url_would_resolve_to_another_resource_is_never_sent(id: str) -> None:
+    client, service = serve(lambda request, service: httpx.Response(204))
+    user = client.user("user_1")
+    for operation in [
+        lambda: client.delete_end_user(id),
+        lambda: user.files.delete(id),
+        lambda: user.session(id).delete(),
+        lambda: user.skill_allowlist.remove(id),
+    ]:
+        with pytest.raises(ValueError):
+            await operation()
+    assert service.calls == []
+
+
 async def test_a_lost_end_user_creation_response_without_an_external_id_is_not_replayed() -> None:
     client, service = serve(disconnect)
     with pytest.raises(OutcomeUnknownError):

@@ -269,4 +269,22 @@ export class OrganizationClient {
     );
     return response.user;
   }
+
+  /**
+   * Delete an End User and everything it owns: Sessions, files, Schedulers,
+   * variable values, MCP Authorizations and API Keys. This cannot be undone.
+   * Access ends at once and running Turns are stopped; the stored content is
+   * erased in the background. Usage and audit records stay, without content.
+   * The externalId can then be used again and creates a new End User. Deletion
+   * is retried automatically and is safe to repeat, also after an
+   * `OutcomeUnknownError`.
+   */
+  async deleteEndUser(userId: string, options?: RequestOptions): Promise<void> {
+    await this.#http.response(`/users/${encodeURIComponent(userId)}`, {
+      ...requestOptions(options),
+      method: "DELETE",
+      retry: "safe",
+      outcomeUnknown: true,
+    });
+  }
 }

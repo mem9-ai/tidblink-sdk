@@ -204,6 +204,31 @@ test("Session metadata updates keep the independent model token and do not repla
   );
 });
 
+test("a deleted Session stays on its handle, and a repeat returns it without its purged content", async () => {
+  const deleted = {
+    ...sessionRecord(),
+    name: "Trip",
+    status: "deleted",
+    deletedAt: "2026-12-22T00:00:00.000Z",
+  };
+  const purged = { ...deleted, name: null, configurationEpoch: null, template: null };
+  const requests = [];
+  const baseUrl = await serve((request, response) => {
+    requests.push([request.method, request.url]);
+    response
+      .writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify({ session: requests.length === 1 ? deleted : purged }));
+  });
+  const session = clientFor(baseUrl).session("session_1");
+  assert.equal(await session.delete(), session);
+  assert.deepEqual(session.data, deleted);
+  assert.deepEqual((await session.delete()).data, purged);
+  assert.deepEqual(requests, [
+    ["DELETE", "/api/v1/org/users/user_1/sessions/session_1"],
+    ["DELETE", "/api/v1/org/users/user_1/sessions/session_1"],
+  ]);
+});
+
 test("Session creation with exhausted retries preserves the caller key for explicit recovery", async () => {
   let fail = true;
   const identities = [];

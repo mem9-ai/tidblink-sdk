@@ -122,14 +122,14 @@ test("adding and removing are retried with one request identity, and an unconfir
 
 test("Skill Allowlist refusals keep the service's codes and are not retried", async () => {
   const cases = [
-    [404, "skill_allowlist_skill_not_found", TiDBLinkApiError],
-    [404, "resource_not_found", TiDBLinkApiError],
-    [403, "auth_kind_forbidden", TiDBLinkApiError],
+    [404, "skill_allowlist_skill_not_found"],
+    [404, "resource_not_found"],
+    [403, "auth_kind_forbidden"],
   ];
-  for (const [status, code, ErrorClass] of cases) {
+  for (const [status, code] of cases) {
     const { user: owner, calls } = user(() => refusal(status, code));
     await assert.rejects(owner.skillAllowlist.add("skill_1"), (error) => {
-      assert(error instanceof ErrorClass);
+      assert(error instanceof TiDBLinkApiError);
       assert.equal(error.status, status);
       assert.equal(error.code, code);
       return true;

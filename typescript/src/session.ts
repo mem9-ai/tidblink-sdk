@@ -287,6 +287,15 @@ export class Session {
     return this;
   }
 
+  /**
+   * Delete the Session with its conversation, Drive files and settings. This
+   * cannot be undone. Reads stop finding the Session at once, and its content
+   * is erased a few minutes later. The owner's Files, including those the
+   * Session produced, and Schedulers stay. `data` then holds the deleted
+   * Session; repeating the deletion or the original creation returns it again,
+   * without its content once that is erased. While a Turn is active, deletion is
+   * refused with `session_has_active_turn` (409, a `ConflictError`).
+   */
   async delete(options?: RequestOptions): Promise<this> {
     options = requestOptions(options);
     const result = await this.#http.deleteResponse<{ session: SessionRecord }>(

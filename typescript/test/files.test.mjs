@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
 import {
+  ConflictError,
   ConnectionError,
   FileUploadError,
   FileUploadOutcomeUnknownError,
@@ -305,6 +306,46 @@ test("file listing preserves its own cursor/history semantics and verified downl
     new TextDecoder().decode(await user.files.download("download")),
     "abc",
   );
+});
+
+test("a File is deleted once; an unconfirmed deletion is uncertain and a refusal keeps its code", async () => {
+  const requests = [];
+  const answers = {
+    owned: [204],
+    processing: [409, "upload_incomplete"],
+    unconfirmed: [503, "upload_temporarily_unavailable"],
+    gone: [404, "drive_file_not_found"],
+  };
+  const baseUrl = await serve((req, res) => {
+    const fileId = req.url.split("/").at(-1);
+    requests.push([req.method, req.url]);
+    if (fileId === "lost") return req.socket.destroy();
+    const [status, code] = answers[fileId];
+    if (!code) return res.writeHead(status).end();
+    json(res, { error: { code, message: "Refused" } }, status);
+  });
+  const { files } = new OrganizationClient({ baseUrl, apiKey }).user("user_1");
+  assert.equal(await files.delete("owned"), undefined);
+  assert.deepEqual(requests, [
+    ["DELETE", "/api/v1/org/users/user_1/files/owned"],
+  ]);
+  await assert.rejects(
+    files.delete("processing"),
+    (error) =>
+      error instanceof ConflictError && error.code === "upload_incomplete",
+  );
+  await assert.rejects(
+    files.delete("unconfirmed"),
+    (error) =>
+      error instanceof OutcomeUnknownError &&
+      error.cause.code === "upload_temporarily_unavailable",
+  );
+  await assert.rejects(files.delete("lost"), OutcomeUnknownError);
+  await assert.rejects(files.delete("gone"), {
+    status: 404,
+    code: "drive_file_not_found",
+  });
+  assert.equal(requests.length, 5);
 });
 
 test("uncertain file creation retains its dispatched key after caller mutation and never repeats the effect", async () => {

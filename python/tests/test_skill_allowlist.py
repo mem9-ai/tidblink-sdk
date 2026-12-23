@@ -108,22 +108,20 @@ async def test_reading_an_unreachable_allowlist_is_a_connection_error() -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "code", "error_class"),
+    ("status", "code"),
     [
-        (404, "skill_allowlist_skill_not_found", TiDBLinkApiError),
-        (404, "resource_not_found", TiDBLinkApiError),
-        (403, "auth_kind_forbidden", TiDBLinkApiError),
+        (404, "skill_allowlist_skill_not_found"),
+        (404, "resource_not_found"),
+        (403, "auth_kind_forbidden"),
     ],
 )
-async def test_skill_allowlist_refusals_keep_the_services_codes_and_are_not_retried(
-    status: int, code: str, error_class: type[TiDBLinkApiError]
-) -> None:
+async def test_skill_allowlist_refusals_keep_the_services_codes_and_are_not_retried(status: int, code: str) -> None:
     organization, service = serve(
         lambda request, service: error_response(status, code, details={"skillId": "skill_1"})
     )
     async with organization:
         allowlist = organization.user("user_1").skill_allowlist
-        with pytest.raises(error_class) as raised:
+        with pytest.raises(TiDBLinkApiError) as raised:
             await allowlist.add("skill_1")
         assert raised.value.status == status
         assert raised.value.code == code

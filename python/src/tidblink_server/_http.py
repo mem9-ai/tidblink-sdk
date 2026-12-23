@@ -41,6 +41,9 @@ _ORGANIZATION_API_KEY = re.compile(r"ti_org_[A-Za-z0-9]{1,64}_[A-Za-z0-9_-]{43}"
 
 def segment(value: str) -> str:
     """Encode one path segment like JavaScript's ``encodeURIComponent``."""
+    # httpx resolves these segments, so the request would reach another resource.
+    if value in (".", ".."):
+        raise ValueError('An ID must not be "." or ".."')
     return quote(value, safe="!'()*-._~")
 
 

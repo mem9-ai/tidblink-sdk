@@ -86,6 +86,16 @@ test("file transfers retain the exact selected service contract and separate Use
   ]);
 });
 
+test("a File is deleted without a body, apart from an upload still being processed", () => {
+  const remove =
+    contract.paths["/api/v1/org/users/{userId}/files/{fileId}"].delete;
+  assert.equal(remove.requestBody, undefined);
+  assert.deepEqual(remove.parameters.map((p) => p.in), ["path", "path"]);
+  assert.equal(remove.responses["204"].content, undefined);
+  assert.match(remove.responses["409"].description, /upload_incomplete/);
+  assert(remove.responses["503"]);
+});
+
 const sessionFiles = "/api/v1/org/users/{userId}/sessions/{id}/files";
 
 test("files in a Session's Drive are read by path and version, with a distinct version conflict", () => {

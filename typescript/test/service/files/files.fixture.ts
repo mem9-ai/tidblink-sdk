@@ -39,6 +39,7 @@ const uploads = new Map<
   }
 >();
 const stored = new Map<string, Buffer>();
+let unconfirmedDeletions = 1;
 const json = (res: ServerResponse, value: unknown, status = 200) =>
   res
     .writeHead(status, { "content-type": "application/json" })
@@ -132,6 +133,19 @@ const supplier = createServer(async (req, res) => {
     }
     if (pathname.startsWith("/v1/fs/")) {
       const filePath = "/" + pathname.slice("/v1/fs/".length);
+      if (req.method === "DELETE") {
+        const paths = [...stored.keys()].filter((key) => key.startsWith(filePath));
+        if (
+          paths.some((key) => key.endsWith("/unconfirmed.txt")) &&
+          unconfirmedDeletions-- > 0
+        ) {
+          json(res, {}, 503);
+          return;
+        }
+        for (const key of paths) stored.delete(key);
+        json(res, {});
+        return;
+      }
       const content = stored.get(filePath);
       if (url.searchParams.has("stat")) {
         if (content) json(res, { isdir: false, size: content.length });

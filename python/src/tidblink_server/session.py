@@ -243,7 +243,16 @@ class Session:
         return self
 
     async def delete(self, *, request_id: str | None = None) -> Session:
-        """Delete the Session; ``data`` then holds the deleted tombstone."""
+        """Delete the Session with its conversation, Drive files and settings.
+
+        This cannot be undone. Reads stop finding the Session at once, and its
+        content is erased a few minutes later. The owner's Files, including
+        those the Session produced, and Schedulers stay. ``data`` then holds
+        the deleted Session; repeating the deletion or the original creation
+        returns it again, without its content once that is erased. While a Turn
+        is active, deletion is refused with ``session_has_active_turn`` (409, a
+        :class:`ConflictError`).
+        """
         result = await self._http.delete_response(self._path, outcome_unknown=True, request_id=request_id)
         self._record = _session_receipt(result.data, result.request_id)
         return self

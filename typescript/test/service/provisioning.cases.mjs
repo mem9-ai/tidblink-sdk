@@ -69,6 +69,47 @@ test("End User provisioning and Organization-scoped identity work in an installe
   );
 });
 
+test("a deleted End User takes its Sessions along, and its externalId then creates a new one", async () => {
+  const organization = new OrganizationClient({ baseUrl, apiKey });
+  const foreign = new OrganizationClient({ baseUrl, apiKey: foreignApiKey });
+  const externalId = `sdk-deleted-${randomUUID()}`;
+  const { userId } = await organization.createEndUser({ externalId });
+  const user = organization.user(userId);
+  const session = await user.createSession({
+    templateId: process.env.SDK_TEMPLATE_ID,
+    idempotencyKey: randomUUID(),
+  });
+  await assert.rejects(
+    foreign.deleteEndUser(userId),
+    refusal(404, "resource_not_found"),
+  );
+  await organization.deleteEndUser(userId);
+  await organization.deleteEndUser(userId);
+  await assert.rejects(
+    organization.getEndUser(userId),
+    refusal(404, "resource_not_found"),
+  );
+  for (const read of [
+    () => user.listSessions(),
+    () => session.refresh(),
+    () => user.files.list(),
+    () => user.variables.list(),
+  ])
+    await assert.rejects(
+      read(),
+      (error) => error instanceof TiDBLinkApiError && error.status === 404,
+    );
+  assert(
+    (await organization.listEndUsers()).every((entry) => entry.userId !== userId),
+  );
+  const next = await organization.createEndUser({ externalId });
+  assert.notEqual(next.userId, userId);
+  assert.deepEqual((await organization.user(next.userId).listSessions()).sessions, []);
+  // The old User ID still names the deleted End User only.
+  await organization.deleteEndUser(userId);
+  assert.deepEqual(await organization.getEndUser(next.userId), next);
+});
+
 test("one installed consumer provisions a new User and completes and recovers the full application quickstart", async () => {
   const organization = new OrganizationClient({ baseUrl, apiKey });
   const endUser = await organization.createEndUser({

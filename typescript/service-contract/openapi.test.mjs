@@ -497,6 +497,33 @@ test("the realtime-model PATCH takes the model, the voice or both, and the catal
   assert(properties(catalog.models.items).voices, "catalog models list their voices");
 });
 
+test("an End User is deleted for good by Organization authority, and a repeat answers the same", () => {
+  const remove = document.paths["/api/v1/org/users/{userId}"].delete;
+  assert.deepEqual(remove.security, [{ OrganizationApiKey: [] }]);
+  assert.equal(remove.requestBody, undefined);
+  assert.deepEqual(remove.parameters.map((p) => p.in), ["path"]);
+  assert.match(remove.description, /cannot be undone/);
+  assert.deepEqual(Object.keys(remove.responses).sort(), ["204", "401", "403", "404"]);
+  assert.equal(remove.responses["204"].content, undefined);
+  assert.match(remove.responses["204"].description, /now or by an earlier request/);
+  assert.match(remove.responses["404"].description, /resource_not_found/);
+});
+
+test("deleting a Session purges its content, and a repeat returns the Session without it", () => {
+  const remove = document.paths[sessionPath].delete;
+  assert.equal(
+    remove.responses["200"].content["application/json"].schema.$ref,
+    "#/components/schemas/SessionResponseOpenApiDto",
+  );
+  assert.match(remove.responses["200"].description, /repeated DELETE/);
+  assert.match(remove.responses["409"].description, /^session_has_active_turn/);
+  const session = properties(
+    properties(schema("SessionResponseOpenApiDto")).session,
+  );
+  for (const field of ["name", "autoTitle", "billingTag", "template", "configurationEpoch", "realtimeModel", "realtimeVoice"])
+    assert.equal(session[field].nullable, true, field);
+});
+
 test("an End User's Skill Allowlist is read and changed idempotently by Organization authority", () => {
   const allowlist = "/api/v1/org/users/{userId}/skill-allowlist";
   const list = document.paths[allowlist].get;

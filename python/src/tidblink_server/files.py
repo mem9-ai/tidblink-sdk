@@ -760,6 +760,20 @@ class UserFiles:
         path = f"/files/{segment(_require_id(file_id, 'file_id'))}"
         return (await self._http.get(path, request_id=request_id))["file"]
 
+    async def delete(self, file_id: str, *, request_id: str | None = None) -> None:
+        """Delete a File, an upload or one a Session produced.
+
+        This cannot be undone: the File can no longer be listed, read or
+        attached. Turns that used it keep its name, size and SHA-256, and its
+        upload's ``idempotency_key`` can be used again. An unfinished upload is
+        aborted first; one the service is still processing is refused with
+        ``upload_incomplete`` (409, a :class:`ConflictError`). Sent once: after
+        an :class:`OutcomeUnknownError`, repeat it; a repeat that answers
+        ``drive_file_not_found`` shows the File was deleted.
+        """
+        path = f"/files/{segment(_require_id(file_id, 'file_id'))}"
+        await self._http.delete_response(path, outcome_unknown=True, request_id=request_id)
+
     async def get_content(self, file_id: str, *, request_id: str | None = None) -> FileContent:
         """The file's bytes, as :class:`FileBytes`, or a :class:`FileDownload` grant to fetch them from."""
         path = f"/files/{segment(_require_id(file_id, 'file_id'))}/content"

@@ -183,6 +183,8 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       });
       const users: EndUser[] = await organization.listEndUsers();
       const found: EndUser = await organization.getEndUser(created.userId);
+      const deleted: void = await organization.deleteEndUser(created.userId);
+      void deleted;
       void current; void users;
       return found;
     }
@@ -422,6 +424,8 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       const content: FileContent = await user.files.getContent(intent.file.fileId);
       if(content.type === "download") { const grant: FileDownloadGrant = content.grant; await user.files.downloadFromGrant(grant); }
       await user.files.download(intent.file.fileId);
+      const deleted: void = await user.files.delete(intent.file.fileId);
+      void deleted;
       await user.files.cancelUpload(intent.uploadId);
       void capabilities; void status; void page;
       return user.files.upload({originalName:"empty",bytes:new Uint8Array(),idempotencyKey:"another-file"});
