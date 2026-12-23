@@ -40,6 +40,15 @@
   up, and `credit_price_unavailable` (503), and drop three retired Sandbox error
   codes.
 
+### No published Artifacts in Turn history
+
+- TiDB Link no longer has published Artifacts, and no stored Turn history holds
+  one. In TypeScript, the `kind` of an `OperationRecord` no longer includes
+  `artifact.get` and `artifact.publish`, its `targetKind` no longer includes
+  `artifact`, and `OperationResultPointer` no longer has the
+  `published_artifact` form. The `artifact` form stays: it points at the content
+  of a file too large for `read_file` to return inline.
+
 ### No Run9 Sandbox provider
 
 - TiDB Link no longer offers the Run9 Sandbox provider. The `provider` of

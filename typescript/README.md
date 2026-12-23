@@ -99,9 +99,9 @@ General Drive entry management, Template switching,
 Schedulers and native Hardware APIs are not wrapped by this SDK. Use the
 pinned public HTTP contract for those existing service capabilities. Building ToD,
 a device gateway or management integration remains outside this package.
-Artifact APIs remain gated. The SDK prepares Realtime HTTP grants; applications
-own WebSocket/media transport. This change adds neither a generated full API
-client nor a media client.
+The SDK prepares Realtime HTTP grants; applications own WebSocket/media
+transport. This change adds neither a generated full API client nor a media
+client.
 
 ### Credential rotation
 
