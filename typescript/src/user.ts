@@ -38,6 +38,8 @@ export interface AgentModelCatalog {
     model: string;
     label: string;
     availability: "available" | "provider_unconfigured";
+    /** Whether a Session on this model can turn `thinking` on. */
+    supportsThinking: boolean;
   }[];
   organizationDefaultModel: string;
   effectiveDefaultModel: string;

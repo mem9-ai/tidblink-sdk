@@ -10,7 +10,7 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc)).
+revision ([ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
@@ -117,6 +117,7 @@ session = await customer.create_session(
 await session.rename("Planning")
 await session.set_billing_tag(None)
 await session.set_model(models["effectiveDefaultModel"])  # uses the handle's model ETag
+await session.set_thinking("on")  # only for a model whose supportsThinking is true; off by default
 
 receipt = await session.switch_template(template_id=next_template_id, idempotency_key=switch_key)
 if receipt["status"] == "pending":
