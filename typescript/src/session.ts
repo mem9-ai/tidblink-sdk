@@ -89,12 +89,17 @@ export interface SessionSandboxSelection {
   workingDirectory?: string;
 }
 
+/** Whether a Session's model thinks before it answers. */
+export type Thinking = "on" | "off";
+
 export interface CreateSessionOptions extends RequestOptions {
   /** The active Template the Session runs. Required: there is no default Template. */
   templateId: string;
   /** Keep the same key and input when recovering an uncertain creation. */
   idempotencyKey: string;
   model?: string;
+  /** `on` needs a model whose `supportsThinking` is true; omitted is off. */
+  thinking?: Thinking;
   realtimeModel?: string;
   /** A Realtime Voice the selected (or default) Realtime Model speaks; omitted speaks the default voice. */
   realtimeVoice?: string;
@@ -131,6 +136,8 @@ export interface SessionRecord {
   billingTag: BillingTag | null;
   model: SessionModel;
   modelRevision: number;
+  /** Applies to the next Turn; shares the model's revision and ETag. */
+  thinking: Thinking;
   realtimeModel: string | null;
   realtimeVoice: string | null;
   realtimeModelRevision: number;
@@ -217,15 +224,28 @@ export class Session {
     return this;
   }
 
-  async setModel(
+  /** Changes the next Turn's model. A model that does not support thinking turns it off. */
+  setModel(
     model: SelectableSessionModel,
+    options?: RequestOptions,
+  ): Promise<this> {
+    return this.#updateModel({ model }, options);
+  }
+
+  /** Turns the next Turn's thinking on or off, under the same ETag as the model. */
+  setThinking(thinking: Thinking, options?: RequestOptions): Promise<this> {
+    return this.#updateModel({ thinking }, options);
+  }
+
+  async #updateModel(
+    change: { model: SelectableSessionModel } | { thinking: Thinking },
     options?: RequestOptions,
   ): Promise<this> {
     options = requestOptions(options);
     if (!this.#etag) await this.refresh(options);
     const result = await this.#http.patchResponse<{ session: SessionRecord }>(
       `/sessions/${encodeURIComponent(this.id)}/model`,
-      { model },
+      change,
       {
         ifMatch: this.#etag as string,
         outcomeUnknown: true,
@@ -575,6 +595,7 @@ export const createSession = async (
       "templateId",
       "idempotencyKey",
       "model",
+      "thinking",
       "realtimeModel",
       "realtimeVoice",
       "billingTag",

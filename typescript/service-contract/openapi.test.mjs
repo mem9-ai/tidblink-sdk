@@ -483,6 +483,16 @@ test("the per-Session subscription and REST Client Tool answers are gone", () =>
   assert.doesNotMatch(commands, /agent\.session\.input\.client_tool_output/);
 });
 
+test("the model PATCH takes the model, thinking or both, and the model list says which models support it", () => {
+  const body = schema("UpdateSessionModelOpenApiDto");
+  assert.deepEqual(Object.keys(properties(body)).sort(), ["model", "thinking"]);
+  assert.equal(body.required, undefined);
+  assert.deepEqual(properties(body).thinking.enum, ["on", "off"]);
+  assert.deepEqual(properties(schema("CreateTemplateSessionOpenApiDto")).thinking.enum, ["on", "off"]);
+  const model = properties(schema("AgentModelsResponseOpenApiDto")).models.items;
+  assert(model.required.includes("supportsThinking"));
+});
+
 test("the realtime-model PATCH takes the model, the voice or both, and the catalog lists voices", () => {
   const patch = schema("UpdateSessionRealtimeModelOpenApiDto");
   const fields = properties(patch);

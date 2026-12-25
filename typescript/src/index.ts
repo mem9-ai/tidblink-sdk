@@ -2,7 +2,7 @@
 export const TIDB_LINK_API_VERSION = "0.0.1" as const;
 /** Exact service baseline for the supported refreshed SDK surface. */
 export const TIDB_LINK_REVISION =
-  "3307c0d262363de197eff3fe63a602e09ad9afbc" as const;
+  "ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937" as const;
 
 export {
   TiDBLinkApiError,
@@ -140,6 +140,7 @@ export type {
   SelectableSessionModel,
   SessionModel,
   SessionRecord,
+  Thinking,
 } from "./session.js";
 export type {
   SwitchTemplateInput,

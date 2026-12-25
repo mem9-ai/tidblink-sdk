@@ -1,6 +1,6 @@
 {
-  "revision": "3307c0d262363de197eff3fe63a602e09ad9afbc",
-  "sourceOpenApiSha256": "ab989aa452b065cd3bfdf257484c0f6355fef53e92913f8a3e06c972a68f50a8",
+  "revision": "ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937",
+  "sourceOpenApiSha256": "ecb12f3cc093ef4d6c9a68b0872c25fe847f6de78a1e95e80901904b3aa825ea",
   "paths": {
     "/api/v1/org/users/{userId}/sessions/{id}/turns/audio": {
       "post": {
@@ -346,7 +346,6 @@
                 "type": "string",
                 "enum": [
                   "credit_exhausted",
-                  "credit_price_unavailable",
                   "agent_instructions_too_large",
                   "websocket_required",
                   "binding_commit_unknown",
@@ -363,6 +362,8 @@
                   "organization_owner_required",
                   "organization_last_owner",
                   "organization_already_joined",
+                  "organization_deletion_scheduled",
+                  "recent_authentication_required",
                   "resource_not_found",
                   "invalid_cursor",
                   "console_temporarily_unavailable",
@@ -407,6 +408,7 @@
                   "realtime_model_unavailable",
                   "realtime_voice_unavailable",
                   "realtime_voice_unsupported",
+                  "thinking_unsupported",
                   "realtime_voice_sample_invalid",
                   "realtime_voice_limit_reached",
                   "realtime_custom_voices_unavailable",
@@ -418,19 +420,6 @@
                   "admission_unavailable",
                   "turn_not_found",
                   "checkpoint_runtime_unavailable",
-                  "artifact_not_found",
-                  "chat_image_not_found",
-                  "artifact_cursor_invalid",
-                  "artifact_idempotency_conflict",
-                  "artifact_quota_exceeded",
-                  "artifact_not_writable",
-                  "artifact_revision_conflict",
-                  "artifact_source_not_found",
-                  "artifact_source_not_file",
-                  "artifact_source_changed",
-                  "artifact_storage_contract_unavailable",
-                  "artifact_publish_failed",
-                  "artifact_bytes_need_repair",
                   "drive_file_not_found",
                   "drive_file_version_conflict",
                   "drive_file_too_large",

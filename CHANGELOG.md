@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Thinking
+
+- `createSession` takes `thinking?: "on" | "off"`, and `session.setThinking()`
+  changes it for the next Turn under the model's ETag, as `setModel()` does.
+  It is off unless turned on. A model that does not support it is refused with
+  `thinking_unsupported` (409, a `ConflictError`), and `setModel()` to such a
+  model turns it off. `session.data.thinking` reads the choice, and
+  `listModels()` reports `supportsThinking` for each model.
+- The gated `Agents` accept `thinking` in `sessionDefaults` and in
+  `createSession`.
+- The Python SDK offers the same as `create_session(thinking=...)`,
+  `session.set_thinking()` and the gated `thinking` keys, and exports
+  `Thinking`.
+- Align with service
+  [ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937),
+  OpenAPI SHA-256
+  `ecb12f3cc093ef4d6c9a68b0872c25fe847f6de78a1e95e80901904b3aa825ea`, the
+  head of mem9-ai/agent-stack#2177. Since
+  [3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc)
+  the frozen OpenAPI subsets also drop `credit_price_unavailable` and the
+  published Artifact error codes, and add `organization_deletion_scheduled` and
+  `recent_authentication_required`.
+
 ### Deletion of End Users, Sessions and files
 
 - Add `organization.deleteEndUser(userId)`, which deletes an End User and

@@ -158,6 +158,22 @@ test("owned Sessions preserve creation identity, paging, conditional model edits
     (error) => error instanceof ConflictError && error.status === 412,
   );
   assert.equal(stale.model, model);
+  // The controlled release names no thinking parameter, so no model supports thinking.
+  assert.equal(session.data.thinking, "off");
+  assert(models.models.every((item) => item.supportsThinking === false));
+  await session.setThinking("off");
+  await assert.rejects(
+    session.setThinking("on"),
+    refusal(409, "thinking_unsupported"),
+  );
+  await assert.rejects(
+    user.createSession({
+      templateId,
+      idempotencyKey: randomUUID(),
+      thinking: "on",
+    }),
+    refusal(409, "thinking_unsupported"),
+  );
   assert.equal((await user.getSession(session.id)).model, nextModel);
   // Creation identity retains the original requested model even after selection changes.
   assert.equal((await user.createSession(options)).id, session.id);
