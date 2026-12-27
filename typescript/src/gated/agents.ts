@@ -80,6 +80,7 @@ export type CreateAgentSessionOptions = Pick<
   CreateSessionOptions,
   | "idempotencyKey"
   | "model"
+  | "thinking"
   | "realtimeModel"
   | "billingTag"
   | "tools"
@@ -100,6 +101,7 @@ type WireAgent = Omit<AgentRecord, "sessionDefaults"> & {
 const SESSION_DEFAULT_KEYS = [
   "templateId",
   "model",
+  "thinking",
   "realtimeModel",
   "realtimeVoice",
   "billingTag",
@@ -280,6 +282,7 @@ export class Agents {
       [
         "idempotencyKey",
         "model",
+        "thinking",
         "realtimeModel",
         "realtimeVoice",
         "billingTag",

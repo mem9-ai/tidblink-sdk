@@ -164,6 +164,28 @@ test("a Session updates the model with its retained ETag and never overwrites a 
   );
 });
 
+test("Session thinking changes under the model ETag, which both updates renew", async () => {
+  const calls = [];
+  const baseUrl = await serve(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    calls.push([request.method, request.headers["if-match"], body]);
+    response.setHeader("content-type", "application/json");
+    response.setHeader("etag", `"model-${calls.length}"`);
+    const change = body ? JSON.parse(body) : {};
+    response.end(JSON.stringify({ session: { ...sessionRecord(), ...change } }));
+  });
+  const session = clientFor(baseUrl).session("session_1");
+  await session.setThinking("on");
+  assert.equal(session.data.thinking, "on");
+  await session.setModel("claude-sonnet-5");
+  assert.deepEqual(calls, [
+    ["GET", undefined, ""],
+    ["PATCH", '"model-1"', '{"thinking":"on"}'],
+    ["PATCH", '"model-2"', '{"model":"claude-sonnet-5"}'],
+  ]);
+});
+
 test("Session metadata updates keep the independent model token and do not replay uncertain effects", async () => {
   const calls = [];
   const baseUrl = await serve(async (request, response) => {

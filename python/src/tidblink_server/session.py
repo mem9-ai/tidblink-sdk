@@ -90,6 +90,10 @@ class SessionRealtime(TypedDict):
     startedAt: str
 
 
+#: Whether a Session's model thinks before it answers.
+Thinking = Literal["on", "off"]
+
+
 class SessionRecord(TypedDict):
     organizationId: str
     sessionId: str
@@ -104,6 +108,8 @@ class SessionRecord(TypedDict):
     billingTag: BillingTag | None
     model: str
     modelRevision: int
+    #: Applies to the next Turn; shares the model's revision and ETag.
+    thinking: Thinking
     realtimeModel: str | None
     realtimeVoice: str | None
     realtimeModelRevision: int
@@ -188,13 +194,21 @@ class Session:
     async def set_model(self, model: str, *, request_id: str | None = None) -> Session:
         """Select the model of the next Turn with the model ETag this handle retains, reading it first if needed.
 
-        Another handle's intervening change raises :class:`ConflictError`; it is never retried.
+        A model that does not support thinking turns it off. Another handle's intervening change raises
+        :class:`ConflictError`; it is never retried.
         """
+        return await self._update_model({"model": model}, request_id)
+
+    async def set_thinking(self, thinking: Thinking, *, request_id: str | None = None) -> Session:
+        """Turn the next Turn's thinking on or off, under the same ETag as :meth:`set_model`."""
+        return await self._update_model({"thinking": thinking}, request_id)
+
+    async def _update_model(self, change: dict[str, str], request_id: str | None) -> Session:
         if not self._etag:
             await self.refresh(request_id=request_id)
         result = await self._http.patch_response(
             f"{self._path}/model",
-            {"model": model},
+            change,
             if_match=self._etag,
             outcome_unknown=True,
             request_id=request_id,
@@ -586,6 +600,7 @@ async def create_session(
     template_id: str,
     idempotency_key: str,
     model: Omittable[str] = OMIT,
+    thinking: Omittable[Thinking] = OMIT,
     realtime_model: Omittable[str] = OMIT,
     realtime_voice: Omittable[str] = OMIT,
     billing_tag: Omittable[BillingTag | None] = OMIT,
@@ -600,6 +615,8 @@ async def create_session(
     body: dict[str, Any] = {"agentTemplateId": template_id}
     if model is not OMIT:
         body["model"] = model
+    if thinking is not OMIT:
+        body["thinking"] = thinking
     if realtime_model is not OMIT:
         body["realtimeModel"] = realtime_model
     if realtime_voice is not OMIT:

@@ -24,7 +24,7 @@ from .._types import OMIT, Omittable
 from ..client_tools import ClientToolDeclaration, validate_client_tools
 from ..errors import OutcomeUnknownError, TiDBLinkApiError
 from ..history import BillingTag
-from ..session import Session, SessionSandboxSelection
+from ..session import Session, SessionSandboxSelection, Thinking
 from ..user import EndUserClient, SessionPage
 from .errors import raise_gated
 
@@ -42,6 +42,7 @@ class AgentSessionDefaults(TypedDict, total=False):
 
     template_id: Required[str]
     model: str
+    thinking: Thinking
     realtime_model: str
     realtime_voice: str
     billing_tag: BillingTag | None
@@ -82,6 +83,7 @@ class AgentPage(TypedDict):
 _WIRE_NAMES = {
     "template_id": "agentTemplateId",
     "model": "model",
+    "thinking": "thinking",
     "realtime_model": "realtimeModel",
     "realtime_voice": "realtimeVoice",
     "billing_tag": "billingTag",
@@ -224,6 +226,7 @@ class Agents:
         *,
         idempotency_key: str,
         model: Omittable[str] = OMIT,
+        thinking: Omittable[Thinking] = OMIT,
         realtime_model: Omittable[str] = OMIT,
         realtime_voice: Omittable[str | None] = OMIT,
         billing_tag: Omittable[BillingTag | None] = OMIT,
@@ -240,6 +243,8 @@ class Agents:
         body: dict[str, Any] = {}
         if model is not OMIT:
             body["model"] = model
+        if thinking is not OMIT:
+            body["thinking"] = thinking
         if realtime_model is not OMIT:
             body["realtimeModel"] = realtime_model
         if realtime_voice is not OMIT:

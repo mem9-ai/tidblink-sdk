@@ -1,6 +1,6 @@
 {
-  "revision": "3307c0d262363de197eff3fe63a602e09ad9afbc",
-  "sourceSchemaSha256": "17cb1da31660cf58d443ef1be2dd5560de2442ec32dbd293f2cefa99478d06cc",
+  "revision": "ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937",
+  "sourceSchemaSha256": "3a64da409fa2de2b6e8a0c9fc242fbabe5f68799fa82f23888c73983bdfec02c",
   "schema": {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "tidb-link.backend.v1",
@@ -14,7 +14,7 @@
       "1009": "A frame exceeded maxFrameBytes.",
       "1011": "Internal error, or the Application Server stopped reading its frames: more than 8 MiB of frames waited for it beyond the events already on the socket. A peer that stops reading may observe 1006 instead. Reconnect and re-attach with the cursor of the last session.event processed.",
       "1012": "Closed after connection.drain; open a new connection.",
-      "1013": "This replica lost the connection's lease or could not confirm its Organization API Key; reconnect.",
+      "1013": "TiDB Link could not keep this connection, or could not confirm its Organization API Key, for example during a temporary service fault; reconnect and re-attach with the cursor of the last session.event you processed.",
       "4001": "The Organization API Key is missing, invalid, revoked or rotated, or its Organization is inactive.",
       "4009": "Protocol error: a binary frame, or a frame sent before hello."
     },
@@ -298,7 +298,7 @@
         }
       },
       "ToolClaimRequest": {
-        "description": "Ask to execute one tool.call. A Client Tool call is granted only to the connection holding the Session's current executing attachment, while the call awaits its outcome and its claim window is open; the claim binds the call to that attachment's generation, and repeating it from the same connection and generation answers claimed: true again. A Connector call is granted only to the connection it was sent to, while that connection is open and the claim window open; the claim binds the call to that connection, and repeating it there answers claimed: true again. Execute only after claimed: true. If the answer is lost, do not execute; submit an error result instead, since the claim may have been granted.",
+        "description": "Ask to execute one tool.call. A Client Tool call is granted only to the connection holding the Session's current executing attachment, while the call awaits its outcome and its claim window is open; the claim binds the call to that attachment's generation, and repeating it from the same connection and generation answers claimed: true again. A Connector call is granted only to the connection it was sent to, while that connection is open and the claim window open; the claim binds the call to that connection, and repeating it there answers claimed: true again. Execute only after claimed: true. If the answer is lost, do not execute; submit an error result instead, since the claim may have been granted. The answer is lost when the connection closes before it arrives, or when it is error -32603. While the connection stays open, keep waiting for the answer and set no timeout of your own. When claimed: true arrives, execute even after claimBy, as long as you submit the result before deadlineAt.",
         "type": "object",
         "required": [
           "jsonrpc",
@@ -1032,11 +1032,11 @@
                 "type": "object"
               },
               "claimBy": {
-                "description": "Claim before this time (claimWindowMs after publication). Unclaimed by then, the call was not performed and the model is told so.",
+                "description": "Claim before this time: claimWindowMs after publication for a call of a Turn, 2.5 seconds for a Realtime direct call. Unclaimed by then, the call was not performed and the model is told so.",
                 "type": "string"
               },
               "deadlineAt": {
-                "description": "Submit the result before this time, 60 seconds after publication. Claimed without a result by then, the model is told its effect is unknown.",
+                "description": "Submit the result before this time: 60 seconds after publication for a call of a Turn, 5 seconds for a Realtime direct call. Claimed without a result by then, the model is told its effect is unknown.",
                 "type": "string"
               }
             }
@@ -1192,7 +1192,7 @@
                     "const": false
                   },
                   "reason": {
-                    "description": "call_not_found: no such call in the Key's Organization, one published without an executing attachment before the per-Session subscription was removed, or a Connector call sent to another connection. superseded: this connection does not hold the Session's current executing attachment, another attachment generation claimed the call, or this connection's lease has ended. claim_window_closed: claimBy passed without a claim; the call was not performed. call_settled: the core already decided the call's outcome, including a call published while its Session had no executing attachment, or with no connection serving the function, which is not delivered at once.",
+                    "description": "call_not_found: no such call in the Key's Organization, or a Connector call sent to another connection. superseded: this connection does not hold the Session's current executing attachment, another attachment generation claimed the call, or this connection's lease has ended. claim_window_closed: claimBy passed without a claim; the call was not performed. call_settled: the core already decided the call's outcome, including a call published while its Session had no executing attachment, or with no connection serving the function, which is not delivered at once.",
                     "type": "string",
                     "enum": [
                       "call_not_found",
@@ -1253,7 +1253,7 @@
                     "const": false
                   },
                   "reason": {
-                    "description": "call_not_found: no such call in the Key's Organization or visible to the Key, or one published without an executing attachment before the per-Session subscription was removed. not_claimed: no connection claimed the call. call_settled: the call already has an outcome, from an earlier different result, its deadline, the end of its Turn or its publication while nobody could claim it.",
+                    "description": "call_not_found: no such call in the Key's Organization or visible to the Key. not_claimed: no connection claimed the call. call_settled: the call already has an outcome, from an earlier different result, its deadline, the end of its Turn or its publication while nobody could claim it.",
                     "type": "string",
                     "enum": [
                       "call_not_found",
@@ -1328,7 +1328,7 @@
                     ]
                   },
                   "mode": {
-                    "description": "started: the message started the Turn turnId. steered: it joined the active Turn turnId. rejected: see rejection.",
+                    "description": "started: the message started the Turn turnId. steered: it joined the active Turn turnId. In a session.send answer, mode is never rejected and rejection is always null: a refused message answers error -32000 with the rejection code, such as interaction_admission_closed or interaction_target_conflict, as reason. Resending the same clientEventId gets the same refusal; wait for agent.session.idle and send with a new clientEventId.",
                     "type": "string",
                     "enum": [
                       "started",

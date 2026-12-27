@@ -80,6 +80,26 @@ async def test_a_session_updates_the_model_with_its_retained_etag_and_never_over
     ]
 
 
+async def test_session_thinking_changes_under_the_model_etag_which_both_updates_renew() -> None:
+    def handler(request, service):
+        call = service.calls[-1]
+        change = call.json() if call.method == "PATCH" else {}
+        return json_response(
+            {"session": {**session_record(), **change}}, headers={"etag": f'"model-{len(service.calls)}"'}
+        )
+
+    user, service = user_for(handler)
+    session = user.session("session_1")
+    await session.set_thinking("on")
+    assert session.data is not None and session.data["thinking"] == "on"
+    await session.set_model("claude-sonnet-5")
+    assert [call.method for call in service.calls] == ["GET", "PATCH", "PATCH"]
+    assert [(call.headers["if-match"], call.json()) for call in service.calls[1:]] == [
+        ('"model-1"', {"thinking": "on"}),
+        ('"model-2"', {"model": "claude-sonnet-5"}),
+    ]
+
+
 async def test_session_metadata_updates_keep_the_independent_model_token_and_do_not_replay_uncertain_effects() -> None:
     def handler(request, service):
         call = service.calls[-1]

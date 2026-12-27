@@ -16,7 +16,7 @@ continuous progress, Client Tools, Session connections over Backend Connections,
 File Notifications and reads of files in a Session's Drive,
 conversation history, file attachments,
 Realtime Model/Connection preparation, prerecorded audio and User usage reads for [service revision
-3307c0d2](https://github.com/mem9-ai/agent-stack/commit/3307c0d262363de197eff3fe63a602e09ad9afbc).
+ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937).
 
 Text commands return durable receipts independently of execution. Waiting reads the
 original command's outcome. A Session is created directly from an explicit
@@ -663,13 +663,19 @@ current content. Session model selection is separate:
 ```ts
 const current = await customer.getSession(session.id);
 await current.setModel(models.effectiveDefaultModel);
+// Only for a model whose `supportsThinking` is true: think before answering.
+await current.setThinking("on");
 // Another handle's intervening model change makes this handle stale.
 // Refresh and make an explicit choice after a ConflictError (HTTP 412).
 ```
 
-`setModel` uses the model ETag retained by the handle, reading it first if needed.
-It never silently retries a stale update. Model changes apply to the next Turn;
-active execution, steering and retry retain the model admitted for that Turn.
+`setModel` and `setThinking` use the model ETag retained by the handle, reading
+it first if needed. They never silently retry a stale update. Changes apply to
+the next Turn; active execution, steering and retry retain the model and
+thinking admitted for that Turn. Thinking is off unless `createSession`'s
+`thinking` or `setThinking` turns it on: replies then take longer and use more
+output tokens. A model that does not support it is refused with
+`thinking_unsupported` (409), and changing to such a model turns thinking off.
 Realtime Model selection has its own independent revision token. Availability,
 Organization policy, read-only Sessions and current ownership remain service
 decisions. Name and Billing Tag changes do not change the frozen recipe.
@@ -761,7 +767,7 @@ The Handoff Turn summarizes the Session so far for the target Template. History
 reads return it as a Turn with `kind: "template_handoff"`, no `userMessage` and
 an empty `userMessages`; when it succeeds, its assistant Message is the summary.
 The service's
-[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
+[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
 describes what the Session keeps across a switch (models, Billing Tag, Client
 Tools and creation options) and that cancelling the Handoff Turn fails the
 switch.
@@ -1802,7 +1808,7 @@ packed artifact in a clean ESM TypeScript consumer. To verify the packed SDK and
 its examples against the real service, use the service's Node.js 26 runtime, install its
 pinned dependencies, generate Prisma, build its Hardware contract and prepare its
 current schema in a **dedicated test database**. See the selected service's
-[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/docs/prisma-first-tidb-validation-and-rollout.md).
+[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/docs/prisma-first-tidb-validation-and-rollout.md).
 
 ```sh
 AGENT_SERVICE_ROOT=/path/to/agent-stack \
@@ -1877,7 +1883,7 @@ They cover recorded input, malformed/unsupported recordings, supplier refusals,
 model failure, active-response interruption and the installed audio example.
 The public Session projection exposes the frozen Template digest but hides the
 stored creation options. Those snapshots and active-Turn model freezing also rely
-on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/3307c0d262363de197eff3fe63a602e09ad9afbc/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
+on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
 prove those hidden values.
 Usage cases seed controlled facts and verify both public projections, exact filters,
 paging and authority without executing messages to manufacture billing data.

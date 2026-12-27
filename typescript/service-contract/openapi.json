@@ -3,7 +3,7 @@
   "info": {
     "title": "TiDB Link Customer API",
     "version": "0.0.1",
-    "description": "Customer integration API at /api/v1. Operations declare End User API Key, Organization API Key or ticket authorization. Old customer addresses have been removed without aliases; existing SDKs and external callers require a separate migration."
+    "description": "Customer integration API at /api/v1. Operations declare End User API Key, Organization API Key or ticket authorization. Old customer addresses have been removed without aliases; existing SDKs and external callers require a separate migration. While an Organization is scheduled for deletion it can only be read: every operation other than a GET or a download-ticket request answers 409 organization_deletion_scheduled."
   },
   "paths": {
     "/api/v1/org": {
@@ -724,7 +724,7 @@
             "description": "Created Session.",
             "headers": {
               "ETag": {
-                "description": "Opaque Session model revision token. Model changes apply to the next Turn. It does not version live `realtime` presence.",
+                "description": "Opaque Session model revision token, which also covers thinking. Changes apply to the next Turn. It does not version live `realtime` presence.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -780,7 +780,7 @@
             }
           },
           "409": {
-            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), or Realtime is disabled (realtime_not_enabled).",
+            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the model does not support thinking (thinking_unsupported), the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), or Realtime is disabled (realtime_not_enabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -837,7 +837,7 @@
             "description": "Session.",
             "headers": {
               "ETag": {
-                "description": "Opaque Session model revision token. Model changes apply to the next Turn. It does not version live `realtime` presence.",
+                "description": "Opaque Session model revision token, which also covers thinking. Changes apply to the next Turn. It does not version live `realtime` presence.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -1018,10 +1018,10 @@
         },
         "responses": {
           "200": {
-            "description": "Updated Session model. An active Turn retains its admitted model; the next Turn uses this selection.",
+            "description": "Updated Session model and thinking. An active Turn retains its admitted selection; the next Turn uses this one.",
             "headers": {
               "ETag": {
-                "description": "Opaque Session model revision token. Model changes apply to the next Turn. It does not version live `realtime` presence.",
+                "description": "Opaque Session model revision token, which also covers thinking. Changes apply to the next Turn. It does not version live `realtime` presence.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -1077,7 +1077,7 @@
             }
           },
           "409": {
-            "description": "model_provider_unconfigured or session_read_only.",
+            "description": "model_provider_unconfigured, thinking_unsupported or session_read_only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1754,7 +1754,7 @@
             }
           },
           "400": {
-            "description": "The command envelope or command data is invalid, or an idle text Turn admission exceeds the Client Tool limit after model projection (64 tools or 64 KiB; validation_failed). Admission saves no input or Turn on this overflow. New checkpoint retries are disabled by default and return checkpoint_runtime_unavailable when disabled or unavailable; previously accepted retry commands still recover their receipts.",
+            "description": "The command envelope or command data is invalid, or an idle text Turn admission exceeds the Client Tool limit after model projection (64 tools or 64 KiB; validation_error). Admission saves no input or Turn on this overflow. New checkpoint retries are disabled by default and return checkpoint_runtime_unavailable when disabled or unavailable; previously accepted retry commands still recover their receipts.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2541,7 +2541,7 @@
             }
           },
           "503": {
-            "description": "admission_unavailable or credit_price_unavailable for the selected Realtime Model.",
+            "description": "ErrorEnvelope code: admission_unavailable. Retry the request.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4249,12 +4249,17 @@
                     "available",
                     "provider_unconfigured"
                   ]
+                },
+                "supportsThinking": {
+                  "description": "Whether a Session on this model can turn `thinking` on.",
+                  "type": "boolean"
                 }
               },
               "required": [
                 "model",
                 "label",
-                "availability"
+                "availability",
+                "supportsThinking"
               ]
             }
           }
@@ -4482,6 +4487,14 @@
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "thinking": {
+            "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
           },
           "realtimeModel": {
             "type": "string",
@@ -4736,7 +4749,6 @@
                 "type": "string",
                 "enum": [
                   "credit_exhausted",
-                  "credit_price_unavailable",
                   "agent_instructions_too_large",
                   "websocket_required",
                   "binding_commit_unknown",
@@ -4753,6 +4765,8 @@
                   "organization_owner_required",
                   "organization_last_owner",
                   "organization_already_joined",
+                  "organization_deletion_scheduled",
+                  "recent_authentication_required",
                   "resource_not_found",
                   "invalid_cursor",
                   "console_temporarily_unavailable",
@@ -4797,6 +4811,7 @@
                   "realtime_model_unavailable",
                   "realtime_voice_unavailable",
                   "realtime_voice_unsupported",
+                  "thinking_unsupported",
                   "realtime_voice_sample_invalid",
                   "realtime_voice_limit_reached",
                   "realtime_custom_voices_unavailable",
@@ -4808,19 +4823,6 @@
                   "admission_unavailable",
                   "turn_not_found",
                   "checkpoint_runtime_unavailable",
-                  "artifact_not_found",
-                  "chat_image_not_found",
-                  "artifact_cursor_invalid",
-                  "artifact_idempotency_conflict",
-                  "artifact_quota_exceeded",
-                  "artifact_not_writable",
-                  "artifact_revision_conflict",
-                  "artifact_source_not_found",
-                  "artifact_source_not_file",
-                  "artifact_source_changed",
-                  "artifact_storage_contract_unavailable",
-                  "artifact_publish_failed",
-                  "artifact_bytes_need_repair",
                   "drive_file_not_found",
                   "drive_file_version_conflict",
                   "drive_file_too_large",
@@ -5579,16 +5581,13 @@
             "additionalProperties": true
           },
           "kind": {
-            "type": "string",
-            "description": "Historical long-term Memory Operations remain records only."
+            "type": "string"
           },
           "backend": {
-            "type": "string",
-            "description": "Historical long-term Memory Operations may retain the `mem9` backend value."
+            "type": "string"
           },
           "targetKind": {
-            "type": "string",
-            "description": "Historical long-term Memory Operations may retain the `memory` target kind."
+            "type": "string"
           },
           "mediator": {
             "type": "string",
@@ -5621,7 +5620,7 @@
             "description": "Kind-specific input. Hardware Client Tool Operations expose only toolName, callId and mode, omitting device arguments."
           },
           "output": {
-            "description": "Hardware Client Tool Operations omit output in every status. Kind-specific result. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+            "description": "Hardware Client Tool Operations omit output in every status. Kind-specific result. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
           },
           "fileRefusal": {
             "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -8314,6 +8313,14 @@
                 "minimum": 0,
                 "exclusiveMinimum": true
               },
+              "thinking": {
+                "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
               "realtimeModel": {
                 "description": "Selection for the next Realtime Connection; null uses the active release default.",
                 "type": "string",
@@ -8631,6 +8638,7 @@
               "sourceSchedulerFireId",
               "model",
               "modelRevision",
+              "thinking",
               "realtimeModel",
               "realtimeVoice",
               "realtimeModelRevision",
@@ -9554,7 +9562,7 @@
                                     "description": "Kind-specific input. A tool Operation has toolName and args; a historical Hardware Client Tool exposes only toolName, callId and mode, omitting device arguments. Neither input nor output carries the model supplier's tool-call id; use the Operation id to identify a tool call and its result."
                                   },
                                   "output": {
-                                    "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+                                    "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
                                   },
                                   "fileRefusal": {
                                     "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -10394,7 +10402,7 @@
                                     "description": "Kind-specific input. A tool Operation has toolName and args; a historical Hardware Client Tool exposes only toolName, callId and mode, omitting device arguments. Neither input nor output carries the model supplier's tool-call id; use the Operation id to identify a tool call and its result."
                                   },
                                   "output": {
-                                    "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+                                    "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
                                   },
                                   "fileRefusal": {
                                     "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -11022,6 +11030,14 @@
                   "minimum": 0,
                   "exclusiveMinimum": true
                 },
+                "thinking": {
+                  "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                  "type": "string",
+                  "enum": [
+                    "on",
+                    "off"
+                  ]
+                },
                 "realtimeModel": {
                   "description": "Selection for the next Realtime Connection; null uses the active release default.",
                   "type": "string",
@@ -11339,6 +11355,7 @@
                 "sourceSchedulerFireId",
                 "model",
                 "modelRevision",
+                "thinking",
                 "realtimeModel",
                 "realtimeVoice",
                 "realtimeModelRevision",
@@ -11593,6 +11610,14 @@
                 "type": "integer",
                 "minimum": 0,
                 "exclusiveMinimum": true
+              },
+              "thinking": {
+                "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
               },
               "realtimeModel": {
                 "description": "Selection for the next Realtime Connection; null uses the active release default.",
@@ -11911,6 +11936,7 @@
               "sourceSchedulerFireId",
               "model",
               "modelRevision",
+              "thinking",
               "realtimeModel",
               "realtimeVoice",
               "realtimeModelRevision",
@@ -12314,7 +12340,7 @@
                   "description": "Kind-specific input. A tool Operation has toolName and args; a historical Hardware Client Tool exposes only toolName, callId and mode, omitting device arguments. Neither input nor output carries the model supplier's tool-call id; use the Operation id to identify a tool call and its result."
                 },
                 "output": {
-                  "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+                  "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
                 },
                 "fileRefusal": {
                   "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -13703,7 +13729,7 @@
                             "description": "Kind-specific input. A tool Operation has toolName and args; a historical Hardware Client Tool exposes only toolName, callId and mode, omitting device arguments. Neither input nor output carries the model supplier's tool-call id; use the Operation id to identify a tool call and its result."
                           },
                           "output": {
-                            "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+                            "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
                           },
                           "fileRefusal": {
                             "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -14544,7 +14570,7 @@
                             "description": "Kind-specific input. A tool Operation has toolName and args; a historical Hardware Client Tool exposes only toolName, callId and mode, omitting device arguments. Neither input nor output carries the model supplier's tool-call id; use the Operation id to identify a tool call and its result."
                           },
                           "output": {
-                            "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. A memory.recall Operation keeps only memory_recall_failed, turn_interrupted or operation_result_unknown, and otherwise reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
+                            "description": "Kind-specific result. Hardware Client Tool Operations, recorded before native Hardware retired, omit output in every status. An llm.complete Operation exposes usage as token counts only: input, output, cacheRead, cacheWrite, totalTokens, and optional cacheWrite1h and reasoning. Counts that are unavailable or invalid are omitted; absent usage is omitted. Supplier SDK cost is not exposed. Customer fees are available from the Billing usage APIs. A failed or interrupted llm.complete Operation has error {code, message, details?} with fixed text only; model_provider_failed carries details.provider (category, httpStatus, errorType, errorCode); other failures use runtime_error or a ledger outcome code. Any other failed, interrupted or unknown_result Operation with an error, including tool Operations, has error {code, message, details} with fixed text naming only the tool: an intentional tool code (for example mcp_unavailable or validation_error) is kept; an allow-listed web_search_* or session_recall_* reason becomes the code and is repeated as details.code with a boolean details.retryable; anything else reads tool_failed. details also carries tool, category (rejected, unavailable, remote_error, failed, unknown_result, interrupted or unexpected) and, when known, dispatch and retryContract."
                           },
                           "fileRefusal": {
                             "description": "Present only on a failed file.notify Operation (a File Notification the Agent could not make): why it announced nothing, and the path the Agent tried. The same reason its operation_step event carries as fileRefusal. reason is one of not_found, directory, local_only (a folder such as build/ or node_modules/ that the sandbox keeps to itself and never saves to the Session's Drive), uploads, reserved, skills, invalid_path, path_too_long, invalid_arguments, limit_reached, drain_failed (the sandbox could not save its pending writes) or unavailable; new reasons may be added.",
@@ -14957,15 +14983,21 @@
         "type": "object",
         "properties": {
           "model": {
+            "description": "Omitted keeps the current model.",
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "thinking": {
+            "description": "Omitted keeps the current choice; it turns off when the new model does not support thinking.",
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
           }
         },
-        "required": [
-          "model"
-        ],
         "additionalProperties": false
       },
       "UpdateSessionRealtimeModelOpenApiDto": {

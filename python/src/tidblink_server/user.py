@@ -14,7 +14,7 @@ from .files import UserFiles
 from .history import BillingTag
 from .mcp import UserMcpAuthorizations
 from .realtime import RealtimeModelCatalog
-from .session import Session, SessionSandboxSelection, create_session
+from .session import Session, SessionSandboxSelection, Thinking, create_session
 from .skill_allowlist import SkillAllowlist
 
 
@@ -35,6 +35,8 @@ class AgentModel(TypedDict):
     model: str
     label: str
     availability: Literal["available", "provider_unconfigured"]
+    #: Whether a Session on this model can turn ``thinking`` on.
+    supportsThinking: bool
 
 
 class AgentModelCatalog(TypedDict):
@@ -98,6 +100,7 @@ class EndUserClient:
         template_id: str,
         idempotency_key: str,
         model: Omittable[str] = OMIT,
+        thinking: Omittable[Thinking] = OMIT,
         realtime_model: Omittable[str] = OMIT,
         realtime_voice: Omittable[str] = OMIT,
         billing_tag: Omittable[BillingTag | None] = OMIT,
@@ -118,6 +121,7 @@ class EndUserClient:
             template_id=template_id,
             idempotency_key=idempotency_key,
             model=model,
+            thinking=thinking,
             realtime_model=realtime_model,
             realtime_voice=realtime_voice,
             billing_tag=billing_tag,

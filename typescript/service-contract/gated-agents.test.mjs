@@ -121,6 +121,7 @@ test("Session creation through an Agent takes only per-Session choices and retur
     "model",
     "realtimeModel",
     "realtimeVoice",
+    "thinking",
     "tools",
   ]);
   // A null voice override drops the Agent's voice.

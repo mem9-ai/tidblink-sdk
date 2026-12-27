@@ -221,7 +221,7 @@ from .realtime import (
     RealtimeOpusAudioFormat,
     RealtimePcm16AudioFormat,
 )
-from .session import SelectableSessionModel, Session, SessionModel, SessionRecord, SessionSandboxSelection
+from .session import SelectableSessionModel, Session, SessionModel, SessionRecord, SessionSandboxSelection, Thinking
 from .template_switch import TemplateSwitchReceipt, TemplateSwitchStatus
 from .turn import TurnResult
 from .user import AgentModelCatalog, AgentTemplate, AgentTemplatePage, EndUserClient, SessionPage
@@ -229,9 +229,9 @@ from .user import AgentModelCatalog, AgentTemplate, AgentTemplatePage, EndUserCl
 #: TiDB Link OpenAPI version supported by this SDK release.
 TIDB_LINK_API_VERSION = "0.0.1"
 #: Exact service baseline for the supported SDK surface.
-TIDB_LINK_REVISION = "3307c0d262363de197eff3fe63a602e09ad9afbc"
+TIDB_LINK_REVISION = "ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937"
 #: SHA-256 of that service revision's ``docs/openapi.yaml``.
-TIDB_LINK_OPENAPI_SHA256 = "ab989aa452b065cd3bfdf257484c0f6355fef53e92913f8a3e06c972a68f50a8"
+TIDB_LINK_OPENAPI_SHA256 = "ecb12f3cc093ef4d6c9a68b0872c25fe847f6de78a1e95e80901904b3aa825ea"
 
 __all__ = [
     "OMIT",
@@ -249,6 +249,7 @@ __all__ = [
     "SessionPage",
     "Session",
     "SessionRecord",
+    "Thinking",
     "SessionSandboxSelection",
     "BillingTag",
     "ClarificationItem",

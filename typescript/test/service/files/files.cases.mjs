@@ -322,7 +322,9 @@ test("the installed flash-device example flashes the version a File Notification
       timeoutMs: 30000,
       onFile: (file) => announced.push(file),
     });
-    assert.equal(reply.text, `Device answered: Flashed ${"firmware v1".length} bytes`);
+    // The controlled model echoes the result as the service gave it: marked as untrusted data.
+    assert.match(reply.text, /^Device answered: /);
+    assert(reply.text.includes(`"text":"Flashed ${"firmware v1".length} bytes"`));
     assert.equal(announced.length, 1);
     const [file] = announced;
     assert.deepEqual(
