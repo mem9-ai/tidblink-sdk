@@ -72,6 +72,15 @@
   `published_artifact` form. The `artifact` form stays: it points at the content
   of a file too large for `read_file` to return inline.
 
+### No Memory Operations in Turn history
+
+- TiDB Link has no long-term Memory since October 2026, and no stored Turn
+  history holds a Memory Operation. In TypeScript, the `kind` of an
+  `OperationRecord` no longer includes `memory.recall`, `memory.list`,
+  `memory.stage`, `memory.write` or the equally unused `agent.respond`, its
+  `backend` no longer includes `mem9` or `internal_fixture`, and its
+  `targetKind` no longer includes `memory`.
+
 ### No Run9 Sandbox provider
 
 - TiDB Link no longer offers the Run9 Sandbox provider. The `provider` of
