@@ -102,11 +102,6 @@ export interface OperationRecord {
     agentRunId: string;
   };
   kind:
-    | "agent.respond"
-    | "memory.recall"
-    | "memory.list"
-    | "memory.stage"
-    | "memory.write"
     | "llm.complete"
     | "drive.commit"
     | "fs.read_file"
@@ -128,14 +123,12 @@ export interface OperationRecord {
     | "external_tool.execute"
     | "client_tool.call";
   backend:
-    | "internal_fixture"
     | "pi-agent-core"
     | "local"
     | "e2b"
     | "tencent_ags"
     | "drive9"
     | "exa"
-    | "mem9"
     | "azure_openai"
     | "mcp"
     | "client";
@@ -148,7 +141,6 @@ export interface OperationRecord {
     | "web"
     | "session"
     | "schedule"
-    | "memory"
     | "external_tool"
     | "client_tool";
   mediator: "aos";
