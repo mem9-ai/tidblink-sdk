@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
 import { ConflictError, OrganizationClient, OutcomeUnknownError } from "../dist/index.js";
@@ -307,6 +308,16 @@ test("the model list says how each model thinks, and one that always thinks refu
     model("gpt-6.2-sol", "always"),
     model("gpt-5.6-luna", "none"),
   ];
+  // The scripted list is one the frozen contract describes: every kind, every field.
+  const contract = JSON.parse(
+    await readFile(new URL("../service-contract/openapi.json", import.meta.url)),
+  ).components.schemas.AgentModelsResponseOpenApiDto.properties.models.items;
+  assert.deepEqual(
+    listed.map((item) => item.thinking),
+    contract.properties.thinking.enum,
+  );
+  for (const item of listed)
+    assert.deepEqual(Object.keys(item).sort(), [...contract.required].sort());
   const served = ["gpt-5.6-luna", "gpt-6.2-sol", "qwen3.8-flash"];
   const creations = [];
   const baseUrl = await serve(async (req, res) => {

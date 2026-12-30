@@ -595,7 +595,8 @@ lapses.
 Use `organization.user(userId)` to discover available Templates and deployment models. Model
 IDs are strings from the deployment catalog, including newly published models.
 `listModels()` returns only the models the deployment serves. `defaultModel` is
-the model a Session gets when `createSession` names none.
+the model a Session gets when `createSession` names none, and
+`effectiveDefaultModel` is the same.
 
 ```ts
 import { OrganizationClient } from "@tidblink/server";
@@ -673,7 +674,8 @@ it first if needed. They never silently retry a stale update. Changes apply to
 the next Turn; active execution, steering and retry retain the model and
 thinking admitted for that Turn. Realtime Model selection has its own
 independent revision token. Availability, Organization policy, read-only
-Sessions and current ownership remain service decisions. Name and Billing Tag changes do not change the frozen recipe.
+Sessions and current ownership remain service decisions. Name and Billing Tag
+changes do not change the frozen recipe.
 `session.delete()` [deletes](#deleting-end-users-sessions-and-files) the Session
 and its content.
 
