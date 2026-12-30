@@ -65,13 +65,9 @@ test("the installed SDK selects Templates and creates Sessions with Session opti
   assert(templates.some((t) => t.agentTemplateId === otherTemplateId));
   assert(templates.every((t) => /^[0-9a-f]{64}$/.test(t.contentDigest)));
   const models = await user.listModels();
-  assert(
-    models.models.some(
-      (m) =>
-        m.model === models.effectiveDefaultModel &&
-        m.availability === "available",
-    ),
-  );
+  assert(models.models.every((m) => m.availability === "available"));
+  assert(models.models.some((m) => m.model === models.defaultModel));
+  assert.equal(models.effectiveDefaultModel, models.defaultModel);
   const input = {
     templateId,
     idempotencyKey: randomUUID(),
@@ -87,6 +83,7 @@ test("the installed SDK selects Templates and creates Sessions with Session opti
   assert.equal(recovered.id, first.id);
   assert.notEqual(second.id, first.id);
   assert.equal(first.data.template.templateId, templateId);
+  assert.equal(first.model, models.defaultModel);
   await assert.rejects(
     user.createSession({ ...input, templateId: otherTemplateId }),
     refusal(409, "session_creation_conflict"),
@@ -131,6 +128,54 @@ test("the installed SDK selects Templates and creates Sessions with Session opti
   );
 });
 
+test("a thinking setting applies to a switchable model, and a model that always thinks refuses off", async () => {
+  const { models } = await user.listModels();
+  for (const item of models)
+    assert.equal(item.supportsThinking, item.thinking === "switchable");
+  const [switchable, always, none] = ["switchable", "always", "none"].map(
+    (kind) => models.find((item) => item.thinking === kind).model,
+  );
+  const create = (options) =>
+    user.createSession({ templateId, idempotencyKey: randomUUID(), ...options });
+  const alwaysThinks = (error) =>
+    refusal(409, "thinking_unsupported")(error) &&
+    error instanceof ConflictError &&
+    /always thinks/.test(error.message);
+
+  for (const [model, setting, thinking] of [
+    [switchable, {}, "off"],
+    [switchable, { thinking: "on" }, "on"],
+    [switchable, { thinking: "off" }, "off"],
+    [always, {}, "on"],
+    [always, { thinking: "on" }, "on"],
+    [none, {}, "off"],
+    [none, { thinking: "off" }, "off"],
+  ])
+    assert.equal((await create({ model, ...setting })).data.thinking, thinking);
+  await assert.rejects(create({ model: always, thinking: "off" }), alwaysThinks);
+  await assert.rejects(
+    create({ model: none, thinking: "on" }),
+    refusal(409, "thinking_unsupported"),
+  );
+
+  const session = await create({ model: switchable, thinking: "on" });
+  assert.equal(session.data.thinking, "on");
+  await session.setModel(none);
+  assert.equal(session.data.thinking, "off");
+  await assert.rejects(
+    session.setThinking("on"),
+    refusal(409, "thinking_unsupported"),
+  );
+  await session.setModel(always);
+  assert.equal(session.data.thinking, "on");
+  await assert.rejects(session.setThinking("off"), alwaysThinks);
+  // A switchable model keeps the choice of the model before it.
+  await session.setModel(switchable);
+  assert.equal(session.data.thinking, "on");
+  await session.setThinking("off");
+  assert.equal((await user.getSession(session.id)).data.thinking, "off");
+});
+
 test("owned Sessions preserve creation identity, paging, conditional model edits, names and tags", async () => {
   const models = await user.listModels();
   const model = models.effectiveDefaultModel;
@@ -158,22 +203,6 @@ test("owned Sessions preserve creation identity, paging, conditional model edits
     (error) => error instanceof ConflictError && error.status === 412,
   );
   assert.equal(stale.model, model);
-  // The controlled release names no thinking parameter, so no model supports thinking.
-  assert.equal(session.data.thinking, "off");
-  assert(models.models.every((item) => item.supportsThinking === false));
-  await session.setThinking("off");
-  await assert.rejects(
-    session.setThinking("on"),
-    refusal(409, "thinking_unsupported"),
-  );
-  await assert.rejects(
-    user.createSession({
-      templateId,
-      idempotencyKey: randomUUID(),
-      thinking: "on",
-    }),
-    refusal(409, "thinking_unsupported"),
-  );
   assert.equal((await user.getSession(session.id)).model, nextModel);
   // Creation identity retains the original requested model even after selection changes.
   assert.equal((await user.createSession(options)).id, session.id);

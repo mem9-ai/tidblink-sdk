@@ -1,6 +1,6 @@
 {
-  "revision": "ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937",
-  "sourceOpenApiSha256": "ecb12f3cc093ef4d6c9a68b0872c25fe847f6de78a1e95e80901904b3aa825ea",
+  "revision": "fef5da5124330a185261619d3f9eb3eb14c8ace4",
+  "sourceOpenApiSha256": "3767edb6e3a5e07b1948af34a99d029d69feec08346ec57497107c383f4016d6",
   "paths": {
     "/api/v1/org/users/{userId}/agents": {
       "post": {
@@ -765,7 +765,7 @@
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
                   },
                   "thinking": {
-                    "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+                    "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
                     "type": "string",
                     "enum": [
                       "on",
@@ -905,7 +905,7 @@
                 "exclusiveMinimum": true
               },
               "thinking": {
-                "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                "description": "Whether the next Turn thinks before it answers; always on for a model that always thinks. It shares modelRevision with model.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -1287,7 +1287,7 @@
                       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
                     },
                     "thinking": {
-                      "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+                      "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
                       "type": "string",
                       "enum": [
                         "on",
@@ -1424,7 +1424,7 @@
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
               },
               "thinking": {
-                "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+                "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -1498,7 +1498,7 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "thinking": {
-            "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+            "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
             "type": "string",
             "enum": [
               "on",
@@ -1856,7 +1856,7 @@
                   "exclusiveMinimum": true
                 },
                 "thinking": {
-                  "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                  "description": "Whether the next Turn thinks before it answers; always on for a model that always thinks. It shares modelRevision with model.",
                   "type": "string",
                   "enum": [
                     "on",
@@ -2238,7 +2238,7 @@
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
               },
               "thinking": {
-                "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+                "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
                 "type": "string",
                 "enum": [
                   "on",

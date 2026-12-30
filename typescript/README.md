@@ -16,7 +16,7 @@ continuous progress, Client Tools, Session connections over Backend Connections,
 File Notifications and reads of files in a Session's Drive,
 conversation history, file attachments,
 Realtime Model/Connection preparation, prerecorded audio and User usage reads for [service revision
-ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937).
+fef5da51](https://github.com/mem9-ai/agent-stack/commit/fef5da5124330a185261619d3f9eb3eb14c8ace4).
 
 Text commands return durable receipts independently of execution. Waiting reads the
 original command's outcome. A Session is created directly from an explicit
@@ -594,8 +594,8 @@ lapses.
 
 Use `organization.user(userId)` to discover available Templates and deployment models. Model
 IDs are strings from the deployment catalog, including newly published models.
-`effectiveDefaultModel` is the create-time default; `defaultModel` is the
-service's canonical catalog default and may differ.
+`listModels()` returns only the models the deployment serves. `defaultModel` is
+the model a Session gets when `createSession` names none.
 
 ```ts
 import { OrganizationClient } from "@tidblink/server";
@@ -635,6 +635,7 @@ there is no default Template. The other options belong to this Session only:
 - `acknowledgeSessionRecall: true` is required when the Template enables
   cross-Session Recall, which can read other Sessions of the same End User;
   otherwise creation fails with `agent_template_recall_acknowledgment_required`.
+- `thinking` is only for a model that can [switch it](#thinking).
 - `model`, `realtimeModel`, `billingTag` and Client Tool `tools` work as
   described in their own sections.
 
@@ -663,8 +664,6 @@ current content. Session model selection is separate:
 ```ts
 const current = await customer.getSession(session.id);
 await current.setModel(models.effectiveDefaultModel);
-// Only for a model whose `supportsThinking` is true: think before answering.
-await current.setThinking("on");
 // Another handle's intervening model change makes this handle stale.
 // Refresh and make an explicit choice after a ConflictError (HTTP 412).
 ```
@@ -672,13 +671,9 @@ await current.setThinking("on");
 `setModel` and `setThinking` use the model ETag retained by the handle, reading
 it first if needed. They never silently retry a stale update. Changes apply to
 the next Turn; active execution, steering and retry retain the model and
-thinking admitted for that Turn. Thinking is off unless `createSession`'s
-`thinking` or `setThinking` turns it on: replies then take longer and use more
-output tokens. A model that does not support it is refused with
-`thinking_unsupported` (409), and changing to such a model turns thinking off.
-Realtime Model selection has its own independent revision token. Availability,
-Organization policy, read-only Sessions and current ownership remain service
-decisions. Name and Billing Tag changes do not change the frozen recipe.
+thinking admitted for that Turn. Realtime Model selection has its own
+independent revision token. Availability, Organization policy, read-only
+Sessions and current ownership remain service decisions. Name and Billing Tag changes do not change the frozen recipe.
 `session.delete()` [deletes](#deleting-end-users-sessions-and-files) the Session
 and its content.
 
@@ -705,6 +700,32 @@ Select and persist the Template ID, optional model and the key before calling.
 The example also returns the current Template page and model catalog. If no model
 was requested, it preserves omission so the service can recover the original
 creation even after the deployment default changes.
+
+### Thinking
+
+A model that thinks before it answers takes longer and uses more output tokens.
+Each model in `listModels()` says in `thinking` how it thinks. Send a thinking
+setting only to a `switchable` model:
+
+```ts
+const listed = models.models.find((item) => item.model === current.model);
+if (listed?.thinking === "switchable") await current.setThinking("on");
+```
+
+`createSession`'s `thinking` sets it from the first Turn, and
+`session.data.thinking` reads it. What a Session does depends on its model:
+
+| The model's `thinking` | Nothing sent | `"on"` | `"off"` |
+| --- | --- | --- | --- |
+| `switchable`: can be turned on and off | Off | On | Off |
+| `always`: thinks every time and cannot be turned off | On | On | Refused |
+| `none`: does not think | Off | Refused | Off |
+
+A refusal is a `ConflictError` with `thinking_unsupported` (409), and nothing
+changes. `supportsThinking` is true only for a `switchable` model.
+`setModel()` turns thinking on for a model that always thinks and off for one
+that does not think. A `switchable` model keeps what the Session had, so after a
+model that always thinks it stays on until `setThinking("off")`.
 
 ### Switching a Session's Template
 
@@ -767,7 +788,7 @@ The Handoff Turn summarizes the Session so far for the target Template. History
 reads return it as a Turn with `kind: "template_handoff"`, no `userMessage` and
 an empty `userMessages`; when it succeeds, its assistant Message is the summary.
 The service's
-[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
+[ADR 0107](https://github.com/mem9-ai/agent-stack/blob/fef5da5124330a185261619d3f9eb3eb14c8ace4/docs/adr/0107-switch-session-template-baselines-through-configuration-epochs.md)
 describes what the Session keeps across a switch (models, Billing Tag, Client
 Tools and creation options) and that cancelling the Handoff Turn fails the
 switch.
@@ -1808,7 +1829,7 @@ packed artifact in a clean ESM TypeScript consumer. To verify the packed SDK and
 its examples against the real service, use the service's Node.js 26 runtime, install its
 pinned dependencies, generate Prisma, build its Hardware contract and prepare its
 current schema in a **dedicated test database**. See the selected service's
-[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/docs/prisma-first-tidb-validation-and-rollout.md).
+[current-schema setup](https://github.com/mem9-ai/agent-stack/blob/fef5da5124330a185261619d3f9eb3eb14c8ace4/docs/prisma-first-tidb-validation-and-rollout.md).
 
 ```sh
 AGENT_SERVICE_ROOT=/path/to/agent-stack \
@@ -1846,7 +1867,7 @@ Fixtures prepare identities, Templates and eligible
 Realtime Sessions. A composed installed quickstart provisions one fresh User,
 discovers Templates/models, creates a Session, obtains a final answer
 and recovers the same original result. Public SDK methods also verify ownership,
-lifecycle updates, End User deletion, Session deletion before and after its purge, Template switches with and without a Handoff Turn, and Realtime
+lifecycle updates, thinking on models of each kind, End User deletion, Session deletion before and after its purge, Template switches with and without a Handoff Turn, and Realtime
 operations. Text cases
 exercise actual acceptance, final success/failure/interruption, local timeout and
 abandoned-wait recovery, response-loss reconciliation, and paginated mixed
@@ -1883,7 +1904,7 @@ They cover recorded input, malformed/unsupported recordings, supplier refusals,
 model failure, active-response interruption and the installed audio example.
 The public Session projection exposes the frozen Template digest but hides the
 stored creation options. Those snapshots and active-Turn model freezing also rely
-on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
+on the selected service's [existing persistence evidence](https://github.com/mem9-ai/agent-stack/blob/fef5da5124330a185261619d3f9eb3eb14c8ace4/test/product/sessions/sessions-withorgstore.tidb.spec.ts); SDK reads alone do not
 prove those hidden values.
 Usage cases seed controlled facts and verify both public projections, exact filters,
 paging and authority without executing messages to manufacture billing data.

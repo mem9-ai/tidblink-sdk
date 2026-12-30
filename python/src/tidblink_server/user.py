@@ -34,17 +34,27 @@ class AgentTemplatePage(TypedDict):
 class AgentModel(TypedDict):
     model: str
     label: str
+    #: ``available`` for every listed model.
     availability: Literal["available", "provider_unconfigured"]
-    #: Whether a Session on this model can turn ``thinking`` on.
+    #: Whether a Session can turn ``thinking`` on and off: true only for ``switchable``.
     supportsThinking: bool
+    #: How the model thinks. ``switchable``: off unless the Session turns it on. ``always``: on in
+    #: every Session and cannot be turned off. ``none``: the model does not think.
+    thinking: Literal["switchable", "always", "none"]
 
 
 class AgentModelCatalog(TypedDict):
+    #: The model a Session gets when ``create_session`` names none.
     defaultModel: str
+    #: The models this deployment serves.
     models: list[AgentModel]
+    #: The same as ``defaultModel``.
     organizationDefaultModel: str
+    #: The same as ``defaultModel``.
     effectiveDefaultModel: str
+    #: The same as ``effectiveAllowedModels``.
     organizationAllowedModels: list[str]
+    #: The models a Session can select: every model in ``models``, sorted by name.
     effectiveAllowedModels: list[str]
 
 
@@ -115,6 +125,10 @@ class EndUserClient:
         The Session freezes the Template recipe, digest and these creation
         options. The same ``idempotency_key`` and input recover the original
         Session; every option takes part in that identity.
+
+        ``thinking`` is only for a model whose ``thinking`` in :meth:`list_models` is ``switchable``, where
+        omitted is off. A model that always thinks refuses ``off``, and one that does not think refuses
+        ``on``, with ``thinking_unsupported``.
         """
         return await create_session(
             self._http,

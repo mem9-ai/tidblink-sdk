@@ -454,6 +454,11 @@ test("the packed SDK installs and typechecks in a clean ESM consumer", async (co
       await session.suggestName({userText:"Hello"});
       await session.setBillingTag({key:"account",value:"customer"});
       await session.setModel("dynamic.model");
+      const current = session;
+      // The README's thinking example, as written.
+      const listed = models.models.find((item) => item.model === current.model);
+      if (listed?.thinking === "switchable") await current.setThinking("on");
+      else if (listed && listed.thinking !== "always") { const none: "none" = listed.thinking; void none; }
       const listOptions: SessionListOptions = {limit:1,templateId:"template_1"};
       const page: SessionPage = await user.listSessions(listOptions);
       // @ts-expect-error Retired Template versions are not creation selectors.

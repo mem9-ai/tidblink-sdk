@@ -10,7 +10,7 @@ not ship it to browsers or devices.
 
 It follows the [TypeScript SDK](../typescript/README.md): the same supported
 scope, behaviour, errors and recovery rules, for the same exact service
-revision ([ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937)).
+revision ([fef5da51](https://github.com/mem9-ai/agent-stack/commit/fef5da5124330a185261619d3f9eb3eb14c8ace4)).
 The TypeScript README is the reference for what each capability does and how to
 recover from an uncertain outcome; this README covers how that surface looks in
 Python.
@@ -117,13 +117,19 @@ session = await customer.create_session(
 await session.rename("Planning")
 await session.set_billing_tag(None)
 await session.set_model(models["effectiveDefaultModel"])  # uses the handle's model ETag
-await session.set_thinking("on")  # only for a model whose supportsThinking is true; off by default
+await session.set_thinking("on")  # only for a model whose thinking is "switchable"
 
 receipt = await session.switch_template(template_id=next_template_id, idempotency_key=switch_key)
 if receipt["status"] == "pending":
     handoff = await session.get_turn(receipt["handoffTurnId"])
 await session.refresh()
 ```
+
+Each model in `list_models()` says in `thinking` whether it is `switchable`,
+`always` or `none`. Send a thinking setting only to a `switchable` model:
+`"off"` for a model that always thinks, and `"on"` for one that does not think,
+raise `ConflictError` with `thinking_unsupported` (409). See
+[Thinking](../typescript/README.md#thinking) in the TypeScript README.
 
 `list_sessions()` returns a `SessionPage` of `Session` handles;
 `customer.session(id)` makes a handle without a request and

@@ -33,17 +33,30 @@ export interface AgentTemplatePage {
 }
 
 export interface AgentModelCatalog {
+  /** The model a Session gets when `createSession` names none. */
   defaultModel: string;
+  /** The models this deployment serves. */
   models: {
     model: string;
     label: string;
+    /** `available` for every listed model. */
     availability: "available" | "provider_unconfigured";
-    /** Whether a Session on this model can turn `thinking` on. */
+    /** Whether a Session can turn `thinking` on and off: true only for `switchable`. */
     supportsThinking: boolean;
+    /**
+     * How the model thinks. `switchable`: off unless the Session turns it on.
+     * `always`: on in every Session and cannot be turned off. `none`: the model
+     * does not think.
+     */
+    thinking: "switchable" | "always" | "none";
   }[];
+  /** The same as `defaultModel`. */
   organizationDefaultModel: string;
+  /** The same as `defaultModel`. */
   effectiveDefaultModel: string;
+  /** The same as `effectiveAllowedModels`. */
   organizationAllowedModels: string[];
+  /** The models a Session can select: every model in `models`, sorted by name. */
   effectiveAllowedModels: string[];
 }
 

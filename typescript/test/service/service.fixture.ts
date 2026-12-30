@@ -32,7 +32,11 @@ import { OpsRealtimeModelSource } from "../src/ops/ops-realtime-model-source";
 import { DataPurgeWorker } from "../src/purge/data-purge.worker";
 
 import { developmentReleaseServices } from "../test/support/ops-release-fixture";
-import { AGENT_MODEL_NAMES } from "../src/agent-models/agent-model-registry";
+import {
+  AGENT_MODEL_NAMES,
+  DEFAULT_AGENT_MODEL,
+  seedAgentModelDefinition,
+} from "../src/agent-models/agent-model-registry";
 import type { StreamFn, AssistantMessage } from "@earendil-works/pi-ai";
 
 const exec = promisify(execFile);
@@ -111,19 +115,23 @@ const realtimeSource = {
   },
 };
 
-beforeAll(async () => {
-  const releaseServices = developmentReleaseServices({
+const releaseServices = (modelIds: readonly string[]) =>
+  developmentReleaseServices({
     models: [
       {
         provider: "openai_compatible",
         endpoint: "https://example.test/v1",
         apiMode: "responses",
-        modelIds: AGENT_MODEL_NAMES,
+        modelIds,
         apiKey: "fictional-sdk-naming-key",
       },
     ],
   });
-  const moduleRef = await createAppTestingModule({ releaseServices })
+
+beforeAll(async () => {
+  const moduleRef = await createAppTestingModule({
+    releaseServices: releaseServices(AGENT_MODEL_NAMES),
+  })
     .overrideProvider(ENV)
     .useValue(
       loadE2eEnv({
@@ -146,6 +154,23 @@ beforeAll(async () => {
   await expect(
     app.get(AppTestingPersistenceFixture).hasActiveServiceRelease(),
   ).resolves.toBe(true);
+  // No built-in model thinks; serve one that Sessions can switch and one that always thinks.
+  const switchable = "sdk-switchable-thinking.v1";
+  const always = "sdk-always-thinks.v1";
+  const definition = seedAgentModelDefinition(DEFAULT_AGENT_MODEL)!;
+  await app.get(AppTestingPersistenceFixture).publishReleaseServices(
+    getAppPersistencePorts(app),
+    releaseServices([...AGENT_MODEL_NAMES, switchable, always]),
+    [
+      {
+        ...definition,
+        id: switchable,
+        label: switchable,
+        thinking: { parameter: "enable_thinking" },
+      },
+      { ...definition, id: always, label: always, alwaysThinks: true },
+    ],
+  );
   // Control only the external model transport; dispatch, Runtime and persistence stay real.
   const remote: StreamFn = async (model, context, options) => {
     const prompt = JSON.stringify(context.messages);
