@@ -37,7 +37,7 @@ packages = ["src/tidblink_server"]
 [tool.tidblink]
 # The exact service baseline, as in typescript/package.json.
 api-version = "0.0.1"
-revision = "fef5da5124330a185261619d3f9eb3eb14c8ace4"
+revision = "e346aafab0422cb0afea92f6bca0db429c981bd1"
 openapi-sha256 = "3767edb6e3a5e07b1948af34a99d029d69feec08346ec57497107c383f4016d6"
 
 [tool.pytest.ini_options]

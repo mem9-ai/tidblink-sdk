@@ -41,7 +41,7 @@
   `defaultModel`, and `organizationAllowedModels` is the same as
   `effectiveAllowedModels`: every listed model, sorted by name.
 - Align with service
-  [fef5da51](https://github.com/mem9-ai/agent-stack/commit/fef5da5124330a185261619d3f9eb3eb14c8ace4),
+  [e346aafa](https://github.com/mem9-ai/agent-stack/commit/e346aafab0422cb0afea92f6bca0db429c981bd1),
   OpenAPI SHA-256
   `3767edb6e3a5e07b1948af34a99d029d69feec08346ec57497107c383f4016d6`, from
   mem9-ai/agent-stack#2207. Since

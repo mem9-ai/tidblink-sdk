@@ -7,10 +7,6 @@ import { expect, it } from "vitest";
 import { startSystemHarness } from "../test/system/support/system-harness";
 import { SYSTEM_HARNESS_OPS_OWNER } from "../test/system/support/system-harness";
 import { publishOpsReleaseOverHttp } from "../test/system/support/ops-release-http";
-import {
-  AGENT_MODEL_NAMES,
-  DEFAULT_AGENT_MODEL,
-} from "../src/agent-models/agent-model-registry";
 import { parseApiKeyTokenId } from "../src/auth/api-key-token";
 
 const exec = promisify(execFile);
@@ -32,16 +28,9 @@ it("an independent installed SDK consumer uses Organization authority against th
       baseUrl: harness.baseUrl,
       owner: SYSTEM_HARNESS_OPS_OWNER,
       services: {
-        models: [
-          {
-            provider: "openai_compatible",
-            endpoint: harness.model.openAi.baseUrl,
-            apiMode: "chat_completions",
-            modelIds: AGENT_MODEL_NAMES,
-            apiKey: harness.model.openAi.apiKey,
-          },
-        ],
-        defaultModel: DEFAULT_AGENT_MODEL,
+        // The harness serves its models already.
+        models: [],
+        defaultModel: null,
         sandbox: { provider: "local" },
         drive9: {
           server: harness.integrations.baseUrl,
