@@ -42,9 +42,9 @@
   `defaultModel`, and `organizationAllowedModels` is the same as
   `effectiveAllowedModels`: every listed model, sorted by name.
 - Align with service
-  [e346aafa](https://github.com/mem9-ai/agent-stack/commit/e346aafab0422cb0afea92f6bca0db429c981bd1),
+  [33233354](https://github.com/mem9-ai/agent-stack/commit/3323335498d29869bdf23b1d23c71a7a89e07d0b),
   OpenAPI SHA-256
-  `3767edb6e3a5e07b1948af34a99d029d69feec08346ec57497107c383f4016d6`, from
+  `69e2c5df3837add87a573b489e393452b6e2a74d8c07e0987d825dab09e1fa25`, from
   mem9-ai/agent-stack#2207. Since
   [ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937)
   the frozen OpenAPI subsets add each model's `thinking`, and the Session model

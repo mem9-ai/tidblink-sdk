@@ -8328,7 +8328,7 @@
                 "exclusiveMinimum": true
               },
               "thinking": {
-                "description": "Whether the next Turn thinks before it answers; always on for a model that always thinks. It shares modelRevision with model.",
+                "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -11045,7 +11045,7 @@
                   "exclusiveMinimum": true
                 },
                 "thinking": {
-                  "description": "Whether the next Turn thinks before it answers; always on for a model that always thinks. It shares modelRevision with model.",
+                  "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                   "type": "string",
                   "enum": [
                     "on",
@@ -11626,7 +11626,7 @@
                 "exclusiveMinimum": true
               },
               "thinking": {
-                "description": "Whether the next Turn thinks before it answers; always on for a model that always thinks. It shares modelRevision with model.",
+                "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -15004,7 +15004,7 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "thinking": {
-            "description": "Omitted keeps the current choice, except that a new model that does not think turns it off and one that always thinks turns it on.",
+            "description": "Omitted keeps the earlier choice, which is off until a request sets it. A model whose `thinking` is `always` or `none` does not follow the choice, and a `switchable` model selected later does.",
             "type": "string",
             "enum": [
               "on",
