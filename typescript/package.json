@@ -8,7 +8,7 @@
     "node": ">=22.12"
   },
   "tidbLinkApiVersion": "0.0.1",
-  "tidbLinkRevision": "3323335498d29869bdf23b1d23c71a7a89e07d0b",
+  "tidbLinkRevision": "41c753569e18c2de0bbd5a076e33240bd2af1e1c",
   "tidbLinkOpenApiSha256": "69e2c5df3837add87a573b489e393452b6e2a74d8c07e0987d825dab09e1fa25",
   "exports": {
     ".": {
