@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
-import { OrganizationClient, OutcomeUnknownError } from "../dist/index.js";
+import { ConflictError, OrganizationClient, OutcomeUnknownError } from "../dist/index.js";
 
 const key = "ti_org_key_" + "x".repeat(43);
 const servers = [];
@@ -291,6 +292,85 @@ test("Template discovery preserves empty continuation pages and model discovery 
   assert.deepEqual(urls, [
     "/api/v1/org/users/user_1/agent-templates?limit=1&cursor=opaque%2B%2F%3D",
     "/api/v1/org/users/user_1/agent-models",
+  ]);
+});
+
+test("the model list says how each model thinks, and one that always thinks refuses off", async () => {
+  const model = (name, thinking) => ({
+    model: name,
+    label: name,
+    availability: "available",
+    supportsThinking: thinking === "switchable",
+    thinking,
+  });
+  const listed = [
+    model("qwen3.8-flash", "switchable"),
+    model("gpt-6.2-sol", "always"),
+    model("gpt-5.6-luna", "none"),
+  ];
+  // The scripted list is one the frozen contract describes: every kind, every field.
+  const contract = JSON.parse(
+    await readFile(new URL("../service-contract/openapi.json", import.meta.url)),
+  ).components.schemas.AgentModelsResponseOpenApiDto.properties.models.items;
+  assert.deepEqual(
+    listed.map((item) => item.thinking),
+    contract.properties.thinking.enum,
+  );
+  for (const item of listed)
+    assert.deepEqual(Object.keys(item).sort(), [...contract.required].sort());
+  const served = ["gpt-5.6-luna", "gpt-6.2-sol", "qwen3.8-flash"];
+  const creations = [];
+  const baseUrl = await serve(async (req, res) => {
+    if (req.method === "GET")
+      return res.writeHead(200, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          defaultModel: "qwen3.8-flash",
+          models: listed,
+          organizationDefaultModel: "qwen3.8-flash",
+          effectiveDefaultModel: "qwen3.8-flash",
+          organizationAllowedModels: served,
+          effectiveAllowedModels: served,
+        }),
+      );
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    creations.push(JSON.parse(body));
+    res.writeHead(409, { "content-type": "application/json" }).end(
+      JSON.stringify({
+        error: {
+          code: "thinking_unsupported",
+          message: "gpt-6.2-sol always thinks. Leave thinking unset.",
+          requestId: "request-thinking",
+        },
+      }),
+    );
+  });
+  const user = new OrganizationClient({ baseUrl, apiKey: key }).user("user_1");
+  const { models } = await user.listModels();
+  assert.deepEqual(
+    models.map((item) => [item.model, item.thinking, item.supportsThinking]),
+    [
+      ["qwen3.8-flash", "switchable", true],
+      ["gpt-6.2-sol", "always", false],
+      ["gpt-5.6-luna", "none", false],
+    ],
+  );
+  const always = models.find((item) => item.thinking === "always");
+  await assert.rejects(
+    user.createSession({
+      templateId: "template_1",
+      idempotencyKey: "thinking-off",
+      model: always.model,
+      thinking: "off",
+    }),
+    (error) =>
+      error instanceof ConflictError &&
+      error.status === 409 &&
+      error.code === "thinking_unsupported" &&
+      error.message === "gpt-6.2-sol always thinks. Leave thinking unset.",
+  );
+  assert.deepEqual(creations, [
+    { agentTemplateId: "template_1", model: "gpt-6.2-sol", thinking: "off" },
   ]);
 });
 

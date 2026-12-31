@@ -6,15 +6,20 @@
 
 - `createSession` takes `thinking?: "on" | "off"`, and `session.setThinking()`
   changes it for the next Turn under the model's ETag, as `setModel()` does.
-  It is off unless turned on. A model that does not support it is refused with
-  `thinking_unsupported` (409, a `ConflictError`), and `setModel()` to such a
-  model turns it off. `session.data.thinking` reads the choice, and
-  `listModels()` reports `supportsThinking` for each model.
+  `session.data.thinking` says whether the next Turn thinks.
+- `listModels()` says for each model how it thinks: `thinking` is `switchable`,
+  `always` or `none`, and `supportsThinking` is true only for `switchable`. Send
+  a thinking setting only to a `switchable` model, where thinking is off unless
+  turned on. A model that always thinks refuses `off`, and one that does not
+  think refuses `on`, with `thinking_unsupported` (409, a `ConflictError`).
+  `setModel()` keeps the Session's earlier setting: `session.data.thinking` is
+  `on` while the model always thinks and `off` while it does not think, and the
+  next `switchable` model follows the setting again, which is off if never set.
 - The gated `Agents` accept `thinking` in `sessionDefaults` and in
   `createSession`.
 - The Python SDK offers the same as `create_session(thinking=...)`,
-  `session.set_thinking()` and the gated `thinking` keys, and exports
-  `Thinking`.
+  `session.set_thinking()`, `list_models()` and the gated `thinking` keys, and
+  exports `Thinking`.
 - Align with service
   [ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937),
   OpenAPI SHA-256
@@ -24,6 +29,26 @@
   the frozen OpenAPI subsets also drop `credit_price_unavailable` and the
   published Artifact error codes, and add `organization_deletion_scheduled` and
   `recent_authentication_required`.
+
+### Only served models in the model list
+
+- `listModels()` and `organization.templates.catalog()` return only the models
+  the deployment serves. Before, they also listed built-in models that it does
+  not serve, and `listModels()` marked those `provider_unconfigured`. That value
+  stays in the type, but every listed model is `available`.
+- `defaultModel` is now the model a Session gets when `createSession` names
+  none, so it can differ from before for the same deployment.
+  `organizationDefaultModel` and `effectiveDefaultModel` are the same as
+  `defaultModel`, and `organizationAllowedModels` is the same as
+  `effectiveAllowedModels`: every listed model, sorted by name.
+- Align with service
+  [41c75356](https://github.com/mem9-ai/agent-stack/commit/41c753569e18c2de0bbd5a076e33240bd2af1e1c),
+  OpenAPI SHA-256
+  `69e2c5df3837add87a573b489e393452b6e2a74d8c07e0987d825dab09e1fa25`, from
+  mem9-ai/agent-stack#2207. Since
+  [ec8a5aae](https://github.com/mem9-ai/agent-stack/commit/ec8a5aae58b0f134f88b6c5096c3bf05b8ef1937)
+  the frozen OpenAPI subsets add each model's `thinking`, and the Session model
+  update no longer documents `session_model_not_allowed`, which cannot occur.
 
 ### Deletion of End Users, Sessions and files
 

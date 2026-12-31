@@ -98,7 +98,11 @@ export interface CreateSessionOptions extends RequestOptions {
   /** Keep the same key and input when recovering an uncertain creation. */
   idempotencyKey: string;
   model?: string;
-  /** `on` needs a model whose `supportsThinking` is true; omitted is off. */
+  /**
+   * Only for a model whose `thinking` is `switchable`, where omitted is off. A
+   * model that always thinks refuses `off`, and one that does not think refuses
+   * `on`, with `thinking_unsupported`.
+   */
   thinking?: Thinking;
   realtimeModel?: string;
   /** A Realtime Voice the selected (or default) Realtime Model speaks; omitted speaks the default voice. */
@@ -136,7 +140,10 @@ export interface SessionRecord {
   billingTag: BillingTag | null;
   model: SessionModel;
   modelRevision: number;
-  /** Applies to the next Turn; shares the model's revision and ETag. */
+  /**
+   * Whether the next Turn thinks; shares the model's revision and ETag. Always
+   * `on` for a model that always thinks, and `off` for one that does not think.
+   */
   thinking: Thinking;
   realtimeModel: string | null;
   realtimeVoice: string | null;
@@ -224,7 +231,11 @@ export class Session {
     return this;
   }
 
-  /** Changes the next Turn's model. A model that does not support thinking turns it off. */
+  /**
+   * Changes the next Turn's model and keeps the earlier thinking setting.
+   * `data.thinking` is `on` while the model always thinks and `off` while it does
+   * not think; a `switchable` model follows the setting, which is off if never set.
+   */
   setModel(
     model: SelectableSessionModel,
     options?: RequestOptions,
@@ -232,7 +243,12 @@ export class Session {
     return this.#updateModel({ model }, options);
   }
 
-  /** Turns the next Turn's thinking on or off, under the same ETag as the model. */
+  /**
+   * Turns the next Turn's thinking on or off, under the same ETag as the model.
+   * Only for a model whose `thinking` is `switchable`: a model that always thinks
+   * refuses `off`, and one that does not think refuses `on`, with
+   * `thinking_unsupported`.
+   */
   setThinking(thinking: Thinking, options?: RequestOptions): Promise<this> {
     return this.#updateModel({ thinking }, options);
   }

@@ -443,7 +443,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Canonical ordered Agent Model catalog and create-time default.",
+            "description": "The Agent Models this deployment serves and the default for new Sessions.",
             "content": {
               "application/json": {
                 "schema": {
@@ -483,7 +483,7 @@
             }
           },
           "503": {
-            "description": "The Organization model policy or active End User is unavailable.",
+            "description": "The deployment serves no model, or the Organization model policy or active End User is unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -780,7 +780,7 @@
             }
           },
           "409": {
-            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the model does not support thinking (thinking_unsupported), the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), or Realtime is disabled (realtime_not_enabled).",
+            "description": "The Idempotency-Key conflicts, cross-Session Recall requires acknowledgment (agent_template_recall_acknowledgment_required), the model provider is unconfigured, the model cannot take the requested thinking because it does not think or always thinks (thinking_unsupported), the Realtime Model is unavailable (realtime_model_unavailable), it does not speak the selected Realtime Voice (realtime_voice_unsupported), or Realtime is disabled (realtime_not_enabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1037,7 +1037,7 @@
             }
           },
           "400": {
-            "description": "validation_error or session_model_not_allowed.",
+            "description": "validation_error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1077,7 +1077,7 @@
             }
           },
           "409": {
-            "description": "model_provider_unconfigured, thinking_unsupported or session_read_only.",
+            "description": "model_provider_unconfigured, thinking_unsupported (the model cannot take the requested thinking because it does not think or always thinks) or session_read_only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4191,26 +4191,28 @@
         "type": "object",
         "properties": {
           "defaultModel": {
+            "description": "The model of a Session created without one. When the deployment serves neither the default of the active release nor that of the Organization, such a creation is refused with `model_provider_unconfigured` and this is the first of `effectiveAllowedModels`.",
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "organizationDefaultModel": {
+            "description": "The same as `defaultModel`.",
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "effectiveDefaultModel": {
-            "description": "Suggested default for new Sessions: the active release default when selectable, else the Organization default when selectable, else the first selectable model. Session creation without a model applies only the first two and otherwise refuses with model_provider_unconfigured.",
+            "description": "The same as `defaultModel`.",
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "organizationAllowedModels": {
-            "description": "Stored Organization allow-list. It does not currently limit selection.",
+            "description": "The same as `effectiveAllowedModels`.",
             "type": "array",
             "items": {
               "type": "string",
@@ -4220,7 +4222,7 @@
             }
           },
           "effectiveAllowedModels": {
-            "description": "Models the Organization can select now: every model the active release serves.",
+            "description": "The models a Session can select: every model in `models`, sorted by name.",
             "type": "array",
             "items": {
               "type": "string",
@@ -4230,6 +4232,7 @@
             }
           },
           "models": {
+            "description": "The models this deployment serves.",
             "type": "array",
             "items": {
               "type": "object",
@@ -4244,6 +4247,7 @@
                   "type": "string"
                 },
                 "availability": {
+                  "description": "`available` for every listed model.",
                   "type": "string",
                   "enum": [
                     "available",
@@ -4251,15 +4255,25 @@
                   ]
                 },
                 "supportsThinking": {
-                  "description": "Whether a Session on this model can turn `thinking` on.",
+                  "description": "Whether a Session on this model can switch `thinking`: true only when `thinking` here is `switchable`.",
                   "type": "boolean"
+                },
+                "thinking": {
+                  "description": "How the model thinks. `switchable`: off unless the Session turns `thinking` on. `always`: on in every Session and cannot be turned off. `none`: the model does not think.",
+                  "type": "string",
+                  "enum": [
+                    "switchable",
+                    "always",
+                    "none"
+                  ]
                 }
               },
               "required": [
                 "model",
                 "label",
                 "availability",
-                "supportsThinking"
+                "supportsThinking",
+                "thinking"
               ]
             }
           }
@@ -4489,7 +4503,7 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "thinking": {
-            "description": "Whether the model thinks before it answers. Omitted is off; `on` needs a model whose `supportsThinking` is true.",
+            "description": "Whether the model thinks before it answers. Omitted is off, or on for a model that always thinks. A model whose `thinking` is `none` refuses `on`, and one whose `thinking` is `always` refuses `off`.",
             "type": "string",
             "enum": [
               "on",
@@ -8314,7 +8328,7 @@
                 "exclusiveMinimum": true
               },
               "thinking": {
-                "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -11031,7 +11045,7 @@
                   "exclusiveMinimum": true
                 },
                 "thinking": {
-                  "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                  "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                   "type": "string",
                   "enum": [
                     "on",
@@ -11612,7 +11626,7 @@
                 "exclusiveMinimum": true
               },
               "thinking": {
-                "description": "Whether the next Turn thinks before it answers. It shares modelRevision with model.",
+                "description": "Whether the next Turn thinks before it answers: on for a model that always thinks, off for one that does not think, and otherwise the choice made for the Session. It shares modelRevision with model.",
                 "type": "string",
                 "enum": [
                   "on",
@@ -14990,7 +15004,7 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
           },
           "thinking": {
-            "description": "Omitted keeps the current choice; it turns off when the new model does not support thinking.",
+            "description": "Omitted keeps the earlier choice, which is off until a request sets it. A model whose `thinking` is `always` or `none` does not follow the choice, and a `switchable` model selected later does.",
             "type": "string",
             "enum": [
               "on",

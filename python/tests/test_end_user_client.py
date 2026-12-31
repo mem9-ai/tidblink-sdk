@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -10,7 +12,11 @@ import pytest
 from core_support import KEY, LocalServer, disconnect, user_for
 from examples.create_session import create_session_workflow
 from support import error_response, json_response, serve
-from tidblink_server import OrganizationClient, OutcomeUnknownError
+from tidblink_server import ConflictError, OrganizationClient, OutcomeUnknownError
+
+CONTRACT = json.loads(
+    (Path(__file__).resolve().parents[2] / "typescript" / "service-contract" / "openapi.json").read_text()
+)
 
 
 def created(request: httpx.Request | None = None, service: object = None) -> httpx.Response:
@@ -211,6 +217,53 @@ async def test_template_discovery_preserves_empty_continuation_pages_and_model_d
         "/api/v1/org/users/user_1/agent-templates?limit=1&cursor=opaque%2B%2F%3D",
         "/api/v1/org/users/user_1/agent-models",
     ]
+
+
+async def test_the_model_list_says_how_each_model_thinks_and_one_that_always_thinks_refuses_off() -> None:
+    kinds = {"qwen3.8-flash": "switchable", "gpt-6.2-sol": "always", "gpt-5.6-luna": "none"}
+    listed = [
+        {
+            "model": name,
+            "label": name,
+            "availability": "available",
+            "supportsThinking": thinking == "switchable",
+            "thinking": thinking,
+        }
+        for name, thinking in kinds.items()
+    ]
+    # The scripted list is one the frozen contract describes: every kind, every field.
+    contract = CONTRACT["components"]["schemas"]["AgentModelsResponseOpenApiDto"]["properties"]["models"]["items"]
+    assert list(kinds.values()) == contract["properties"]["thinking"]["enum"]
+    assert all(set(item) == set(contract["required"]) for item in listed)
+
+    def handler(request, service):
+        if request.method == "POST":
+            return error_response(409, "thinking_unsupported", "gpt-6.2-sol always thinks. Leave thinking unset.")
+        return json_response(
+            {
+                "defaultModel": "qwen3.8-flash",
+                "models": listed,
+                "organizationDefaultModel": "qwen3.8-flash",
+                "effectiveDefaultModel": "qwen3.8-flash",
+                "organizationAllowedModels": sorted(kinds),
+                "effectiveAllowedModels": sorted(kinds),
+            }
+        )
+
+    user, service = user_for(handler)
+    models = (await user.list_models())["models"]
+    assert [(item["model"], item["thinking"], item["supportsThinking"]) for item in models] == [
+        ("qwen3.8-flash", "switchable", True),
+        ("gpt-6.2-sol", "always", False),
+        ("gpt-5.6-luna", "none", False),
+    ]
+    always = next(item["model"] for item in models if item["thinking"] == "always")
+    with pytest.raises(ConflictError, match="always thinks") as refused:
+        await user.create_session(
+            template_id="template_1", idempotency_key="thinking-off", model=always, thinking="off"
+        )
+    assert (refused.value.status, refused.value.code) == (409, "thinking_unsupported")
+    assert service.calls[-1].json() == {"agentTemplateId": "template_1", "model": "gpt-6.2-sol", "thinking": "off"}
 
 
 async def test_retired_creation_selectors_missing_identities_and_unusable_owners_fail_before_dispatch() -> None:
