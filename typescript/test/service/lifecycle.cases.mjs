@@ -169,11 +169,19 @@ test("a thinking setting applies to a switchable model, and a model that always 
   await session.setModel(always);
   assert.equal(session.data.thinking, "on");
   await assert.rejects(session.setThinking("off"), alwaysThinks);
-  // A switchable model keeps the choice of the model before it.
+  // The setting from before both models applies again.
   await session.setModel(switchable);
   assert.equal(session.data.thinking, "on");
   await session.setThinking("off");
   assert.equal((await user.getSession(session.id)).data.thinking, "off");
+
+  // Without a setting, passing through a model that always thinks leaves none.
+  const unset = await create({ model: switchable });
+  await unset.setModel(always);
+  assert.equal(unset.data.thinking, "on");
+  await unset.setModel(switchable);
+  assert.equal(unset.data.thinking, "off");
+  assert.equal((await user.getSession(unset.id)).data.thinking, "off");
 });
 
 test("owned Sessions preserve creation identity, paging, conditional model edits, names and tags", async () => {

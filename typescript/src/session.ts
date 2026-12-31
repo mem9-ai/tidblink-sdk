@@ -141,8 +141,8 @@ export interface SessionRecord {
   model: SessionModel;
   modelRevision: number;
   /**
-   * Applies to the next Turn; shares the model's revision and ETag. Always `on`
-   * for a model that always thinks.
+   * Whether the next Turn thinks; shares the model's revision and ETag. Always
+   * `on` for a model that always thinks, and `off` for one that does not think.
    */
   thinking: Thinking;
   realtimeModel: string | null;
@@ -232,8 +232,9 @@ export class Session {
   }
 
   /**
-   * Changes the next Turn's model. A model that always thinks turns thinking on,
-   * one that does not think turns it off, and a `switchable` one keeps it.
+   * Changes the next Turn's model and keeps the earlier thinking setting.
+   * `data.thinking` is `on` while the model always thinks and `off` while it does
+   * not think; a `switchable` model follows the setting, which is off if never set.
    */
   setModel(
     model: SelectableSessionModel,

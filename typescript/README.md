@@ -715,7 +715,8 @@ if (listed?.thinking === "switchable") await current.setThinking("on");
 ```
 
 `createSession`'s `thinking` sets it from the first Turn, and
-`session.data.thinking` reads it. What a Session does depends on its model:
+`session.data.thinking` says whether the next Turn thinks. What a Session does
+depends on its model:
 
 | The model's `thinking` | Nothing sent | `"on"` | `"off"` |
 | --- | --- | --- | --- |
@@ -725,9 +726,10 @@ if (listed?.thinking === "switchable") await current.setThinking("on");
 
 A refusal is a `ConflictError` with `thinking_unsupported` (409), and nothing
 changes. `supportsThinking` is true only for a `switchable` model.
-`setModel()` turns thinking on for a model that always thinks and off for one
-that does not think. A `switchable` model keeps what the Session had, so after a
-model that always thinks it stays on until `setThinking("off")`.
+`setModel()` keeps the Session's earlier setting. While the model always thinks,
+`session.data.thinking` is `on`, and while it does not think, `off`. On the next
+`switchable` model the earlier setting applies again; if thinking was never set,
+it is off.
 
 ### Switching a Session's Template
 

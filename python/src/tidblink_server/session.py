@@ -108,7 +108,8 @@ class SessionRecord(TypedDict):
     billingTag: BillingTag | None
     model: str
     modelRevision: int
-    #: Applies to the next Turn; shares the model's revision and ETag. Always ``on`` for a model that always thinks.
+    #: Whether the next Turn thinks; shares the model's revision and ETag. Always ``on`` for a model that
+    #: always thinks, and ``off`` for one that does not think.
     thinking: Thinking
     realtimeModel: str | None
     realtimeVoice: str | None
@@ -194,9 +195,9 @@ class Session:
     async def set_model(self, model: str, *, request_id: str | None = None) -> Session:
         """Select the model of the next Turn with the model ETag this handle retains, reading it first if needed.
 
-        A model that always thinks turns thinking on, one that does not think turns it off, and a
-        ``switchable`` one keeps it. Another handle's intervening change raises :class:`ConflictError`; it
-        is never retried.
+        The earlier thinking setting is kept. ``data["thinking"]`` is ``on`` while the model always thinks
+        and ``off`` while it does not think; a ``switchable`` model follows the setting, which is off if
+        never set. Another handle's intervening change raises :class:`ConflictError`; it is never retried.
         """
         return await self._update_model({"model": model}, request_id)
 

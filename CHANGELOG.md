@@ -6,14 +6,15 @@
 
 - `createSession` takes `thinking?: "on" | "off"`, and `session.setThinking()`
   changes it for the next Turn under the model's ETag, as `setModel()` does.
-  `session.data.thinking` reads the choice.
+  `session.data.thinking` says whether the next Turn thinks.
 - `listModels()` says for each model how it thinks: `thinking` is `switchable`,
   `always` or `none`, and `supportsThinking` is true only for `switchable`. Send
   a thinking setting only to a `switchable` model, where thinking is off unless
   turned on. A model that always thinks refuses `off`, and one that does not
   think refuses `on`, with `thinking_unsupported` (409, a `ConflictError`).
-  `setModel()` turns thinking on for a model that always thinks and off for one
-  that does not think.
+  `setModel()` keeps the Session's earlier setting: `session.data.thinking` is
+  `on` while the model always thinks and `off` while it does not think, and the
+  next `switchable` model follows the setting again, which is off if never set.
 - The gated `Agents` accept `thinking` in `sessionDefaults` and in
   `createSession`.
 - The Python SDK offers the same as `create_session(thinking=...)`,
